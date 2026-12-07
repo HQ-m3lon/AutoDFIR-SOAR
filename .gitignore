@@ -1,0 +1,28 @@
+﻿# Python & Virtual Environment
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Secrets & Environment Variables
+.env
+*.pem
+*.key
+wazuh-passwords.txt
+
+# Forensic Evidence, Binaries & Large Artifacts
+*.dmp
+*.raw
+*.vmem
+*.pcap
+*.pcapng
+*.zip
+*.tar
+*.tar.gz
+*.iso
+*.vdi
+*.exe
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
