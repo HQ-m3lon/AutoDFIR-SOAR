@@ -1,0 +1,11 @@
+<group name="autodfir,sysmon,powershell_abuse,">
+  <rule id="100100" level="12">
+    <if_sid>61603, 92027, 92028, 92057, 92062</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)((?:^|\s)[-/](?:enc|encodedcommand|ec|e)\s+|(?:^|\s)[-/](?:w|windowstyle)\s+hidden\b|\bfrombase64string\b|\biex\b|\binvoke-expression\b|\bdownloadstring\b)</field>
+    <description>AutoDFIR: Suspicious PowerShell execution with obfuscation or download behavior on $(win.system.computer) (PID: $(win.eventdata.processId))</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+  </rule>
+</group>
