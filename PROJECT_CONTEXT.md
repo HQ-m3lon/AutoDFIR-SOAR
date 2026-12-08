@@ -21,7 +21,7 @@
 - **Đánh giá thực nghiệm định lượng (Benchmarking):** Đo lường EPS, MTTR, CPU/RAM/Network overhead khi dump RAM; kiểm thử khách quan bằng **Atomic Red Team**, mẫu mã độc thực tế (MalwareBazaar) kết hợp lưu lượng nền hợp lệ (benign traffic).
 
 ## 3. Môi trường Máy thật & Cấu trúc Thư mục
-- **Hypervisor:** Oracle VirtualBox trên Windows (đã gỡ Docker Desktop / tắt WSL2 để tránh xung đột ảo hóa).
+- **Hypervisor:** Oracle VirtualBox trên Windows chạy ảo hóa phần cứng gốc VT-x/AMD-V (đã gỡ Docker Desktop, tắt hoàn toàn Hyper-V / Virtual Machine Platform / VBS để khắc phục lỗi treo máy ảo).
 - **Nguyên tắc tài nguyên:** Ưu tiên hiệu năng và độ ổn định, cấp ổ đĩa ảo động (*Dynamically Allocated*) thoải mái, không ép quá gắt cấu hình JVM Heap hay thu nhỏ `pagefile.sys` Windows (chỉ tắt Hibernate bằng `powercfg -h off`).
 - **Quy hoạch thư mục trên ổ D:**
   ```text
@@ -29,53 +29,72 @@
   ├── AutoDFIR_ISO\          # File ISO (pfSense 2.7.2, Ubuntu Server 24.04 LTS, Win10 Pro/LTSC)
   ├── VirtualBox_VMs\        # Máy ảo và Snapshot
   └── AutoDFIR-SOAR\         # Git Repository chính (workspace của Antigravity)
-      ├── suricata-rules\    # Custom Suricata .rules (C2, JA3, SMB scan)
+      ├── README.md
+      ├── PROJECT_CONTEXT.md
+      ├── suricata-rules\
+      │   └── local.rules                 # Custom Suricata behavioral rules (SID 9000001+)
       ├── wazuh-configs\
-      │   ├── rules\         # local_rules.xml (Correlation & Trigger rules)
-      │   └── decoders\      # local_decoder.xml
+      │   ├── ossec-active-response.xml   # Snippet <command> + <active-response> cho Manager
+      │   ├── ossec-suricata-localfile.xml# Snippet <localfile> đọc eve.json
+      │   ├── rules\
+      │   │   └── local_rules.xml         # Rule 100100 (T1059.001) & Correlation rules
+      │   └── decoders\                   # Custom decoders (nếu cần)
       ├── endpoint-dfir\
-      │   └── scripts\       # dfir-triage.cmd, dfir-triage.ps1, sysmonconfig-export.xml
+      │   └── scripts\
+      │       ├── dfir-triage.cmd         # Wrapper đọc STDIN truyền vào PowerShell 64-bit
+      │       ├── dfir-triage.ps1         # Selective Containment + Live Triage + SHA-256 + Upload
+      │       └── dfir-unisolate.ps1      # Gỡ cô lập firewall Windows khi test/debug
       ├── dfir-server\
-      │   ├── yara-rules\    # rules.yar
-      │   └── dfir_receiver.py # FastAPI upload + SHA-256 verify + yara-python + Telegram
+      │   ├── yara-rules\
+      │   │   └── rules.yar               # YARA memory & smoke test rules
+      │   ├── dfir_receiver.py            # FastAPI upload + SHA-256 verify + yara-python + Telegram
+      │   ├── dfir-receiver.service       # Systemd unit cho DFIR Receiver trên Ubuntu
+      │   ├── span-nic-setup.service      # Systemd unit bật promisc + tắt offload cho SPAN NIC
+      │   ├── requirements.txt
+      │   └── .env.example
       └── docs\
-          └── diagrams\      # Sơ đồ kiến trúc, nhật ký test, benchmark
+          ├── sample_sysmon_alert.json    # Mẫu Sysmon Event ID 1 từ Wazuh 4.14
+          ├── smoke_test_m3.md            # Hướng dẫn deploy & Smoke Test Mốc 3 (Bootstrap)
+          ├── milestone4_pfsense_suricata.md # Hướng dẫn triển khai Mốc 4 (pfSense + SPAN + Suricata)
+          └── diagrams\                   # Sơ đồ kiến trúc, nhật ký test, benchmark
   ```
 
 ## 4. Kiến trúc Lab & Quy hoạch IP
 
-### Chế độ Khởi tạo Hiện tại (Bootstrap Mode)
+### Chế độ Khởi tạo (Bootstrap Mode — Đã hoàn thành Mốc 1–3)
 - **VM `Ubuntu-Wazuh-SOC`** (Ubuntu Server 24.04 LTS bản chuẩn, 4 vCPU, 6 GB RAM, 60 GB dynamic disk, LVM full disk):
   - Adapter 1 (`enp0s3`): **NAT** (DHCP ra Internet).
   - Adapter 2 (`enp0s8`): **Host-Only Adapter**, IP tĩnh `192.168.56.10/24`.
   - SSH User: `socadmin`.
-  - Stack: **Wazuh 4.14 All-in-One** (Manager, Indexer, Dashboard - giữ JVM Heap mặc định; khóa repo `wazuh.list` sau khi cài).
+  - Stack: **Wazuh 4.14 All-in-One** (Manager, Indexer, Dashboard - giữ JVM Heap mặc định; khóa repo `wazuh.list` sau khi cài) + `dfir-receiver.service` (`systemd`, cổng `8000`).
+- **VM `WIN10-VICTIM`**: Windows 10 64-bit, IP `192.168.56.20/24`, Sysmon64 + Wazuh Agent `4.14` + `procdump64.exe` (`C:\DFIR_Tools\`) + `C:\DFIR_Staging\` + Active Response scripts. Snapshot sạch: `Win10_M3_AR_Ready`.
 
-### Chế độ Hoàn chỉnh Giai đoạn 1 (Final Lab Topology — Sau khi ghép pfSense)
-| VM | Cấu hình | Network Adapters (Promiscuous: Allow All) | IP / Vai trò |
+### Chế độ Hoàn chỉnh Giai đoạn 1 (Final Lab Topology — Mốc 4 với pfSense, Phương án A OOBM)
+| VM | Cấu hình | Network Adapters (Promiscuous: Allow All cho Internal) | IP / Vai trò |
 | :--- | :--- | :--- | :--- |
-| **pfSense CE 2.7.2** | 1 vCPU, 1.5 GB RAM | `em0` WAN (NAT/Bridged)<br>`em1` LAN (`LAN_VLAN10`)<br>`em2` OPT1 (`SOC_VLAN99`)<br>`em3` OPT2 (`SPAN_LINK`) | DHCP<br>`192.168.10.1/24`<br>`192.168.99.1/24`<br>No IP (Bridge SPAN từ LAN) |
-| **Ubuntu-Wazuh-SOC** | 4 vCPU, 8 GB RAM, 60 GB | Adapter 1: `SOC_VLAN99`<br>Adapter 2: `SPAN_LINK` | `192.168.99.10/24`<br>No IP (`promisc on`, `gro/lro off`, Suricata `af-packet`) |
-| **WIN10-VICTIM** | 2 vCPU, 4 GB RAM, 40-50 GB | Adapter 1: `LAN_VLAN10` | `192.168.10.10/24` (Sysmon + Wazuh Agent + ProcDump + Atomic Red Team) |
+| **pfSense CE 2.7.2** | 1 vCPU, 1.5 GB RAM | `em0` WAN (NAT/Bridged)<br>`em1` LAN (`LAN_VLAN10`)<br>`em2` OPT1 (`SOC_VLAN99`)<br>`em3` OPT2 (`SPAN_LINK`) | DHCP<br>`192.168.10.1/24`<br>`192.168.99.1/24`<br>No IP (Bridge SPAN từ `em1`) |
+| **Ubuntu-Wazuh-SOC** | 4 vCPU, 8 GB RAM, 60 GB | Adapter 1: `SOC_VLAN99`<br>Adapter 2: `SPAN_LINK`<br>Adapter 3: `Host-Only` (OOBM) | `192.168.99.10/24` (gw `192.168.99.1`)<br>No IP (`promisc on`, offload off, Suricata `af-packet`)<br>`192.168.56.10/24` (không gateway; SSH/SCP/Dashboard/SSH Tunnel từ Máy Host) |
+| **WIN10-VICTIM** | 2 vCPU, 4 GB RAM, 40-50 GB | Adapter 1: `LAN_VLAN10` | `192.168.10.10/24` (gw `192.168.10.1`, Sysmon + Wazuh Agent + ProcDump + Atomic Red Team) |
 
 ## 5. Luồng Kỹ thuật & Quy ước Mã nguồn (GĐ1)
-- **Wazuh Trigger Rule mẫu:** Rule ID `100100` (level `12`, parent `61603` - Sysmon Event ID 1), ánh xạ MITRE `T1059.001`.
-- **Wazuh Active Response:** Khai báo `<command>` tên `autodfir-triage` gọi `dfir-triage.cmd` (wrapper truyền `STDIN` Alert JSON sang `dfir-triage.ps1`), `<location>local</location>`.
-- **Thư mục công cụ trên Windows:** `C:\DFIR_Tools\` (`Sysmon64.exe`, `procdump64.exe`), `C:\DFIR_Staging\` (đã thêm Defender Exclusion cùng `active-response\bin`).
-- **DFIR Evidence Server (Ubuntu):** FastAPI chạy cổng `8000` (`POST /upload`), lưu chứng cứ tại `/var/dfir_evidence/`, biên dịch YARA từ `/opt/dfir-server/rules.yar`, gửi cảnh báo Markdown qua Telegram Bot API.
+- **Wazuh Trigger Rule mẫu:** Rule ID `100100` (level `12`, kế thừa `61603, 92027, 92028, 92057, 92062`), ánh xạ MITRE `T1059.001`.
+- **Wazuh Active Response:** Khai báo `<command>` tên `autodfir-triage` gọi `dfir-triage.cmd` (wrapper truyền `STDIN` Alert JSON sang `dfir-triage.ps1`), `<location>local</location>`, `<timeout>0</timeout>`.
+- **Thư mục công cụ trên Windows:** `C:\DFIR_Tools\` (`Sysmon64.exe`, `procdump64.exe`, `dfir-unisolate.ps1`), `C:\DFIR_Staging\` (đã thêm Defender Exclusion cùng `active-response\bin`).
+- **DFIR Evidence Server (Ubuntu):** FastAPI chạy qua `dfir-receiver.service` (`systemd`, cổng `8000`, `POST /upload`), lưu chứng cứ tại `/var/dfir_evidence/`, biên dịch YARA từ `/opt/dfir-server/yara-rules/rules.yar`, gửi cảnh báo HTML qua Telegram Bot API.
 - **Nguyên tắc thiết kế Rule:** Bắt theo **bản chất hành vi (Behavioral-based)** theo MITRE ATT&CK, tuyệt đối không hardcode IP tấn công hay tên file tĩnh để đảm bảo tính khách quan học thuật.
 
 ## 6. Tiến độ Hiện tại & Các Mốc Tiếp theo (Checklist)
 - [x] Chốt đề tài, phạm vi 2 giai đoạn với Mentor doanh nghiệp & Giảng viên hướng dẫn.
-- [x] Dọn môi trường máy thật (tắt/gỡ xung đột WSL2/Docker), quy hoạch thư mục trên ổ D.
-- [x] ** (Mốc 1):** Hoàn tất cài đặt `Ubuntu-Wazuh-SOC` (Ubuntu 24.04 LTS + Wazuh 4.14 All-in-One trên `192.168.56.10`) và tạo Snapshot `Wazuh_4.14_Ready`.
-- [x] **Mốc 2:** Dựng `WIN10-VICTIM` + Sysmon + Wazuh Agent 4.x → xác nhận log Sysmon về Wazuh Dashboard.
-- [ ] **Mốc 3:** Code và kiểm thử luồng Active Response (`dfir-triage.cmd` + `dfir-triage.ps1`) + `dfir_receiver.py` (SHA-256 + YARA + Telegram) bằng Smoke Test.
-- [ ] **Mốc 4:** Dựng pfSense CE 2.7.2 + SPAN Port → chuyển đổi IP các VM sang dải `192.168.10.x` / `192.168.99.x` → cài Suricata tích hợp `eve.json` vào Wazuh.
-- [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon) → kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
+- [x] Dọn môi trường máy thật (gỡ Docker Desktop, tắt hoàn toàn Hyper-V / Virtual Machine Platform / VBS để chạy VirtualBox VT-x/AMD-V gốc), quy hoạch thư mục trên ổ D.
+- [x] **Mốc 1:** Hoàn tất cài đặt `Ubuntu-Wazuh-SOC` (Ubuntu 24.04 LTS + Wazuh 4.14 All-in-One trên `192.168.56.10`) và tạo Snapshot `Wazuh_4.14_Ready`.
+- [x] **Mốc 2:** Dựng `WIN10-VICTIM` + Sysmon + Wazuh Agent 4.14 -> xác nhận log Sysmon về Wazuh Dashboard.
+- [x] **Mốc 3:** Hoàn tất và nghiệm thu End-to-End luồng Active Response (`dfir-triage.cmd`, `dfir-triage.ps1`, `dfir-unisolate.ps1`) + `dfir-receiver.service` (`systemd` cổng `8000`) + Telegram (`"ok": true`). Smoke Test `AUTODFIR_SMOKE_TEST_MARKER_2026` (PID `9432`) pass đủ 5/5 tiêu chí: Rule `100100` nổ, cô lập mạng chọn lọc (`ping 8.8.8.8` rớt, cổng `8000` thông), dump `proc_9432.dmp` (gói `.zip` ~81.5 MB), `SHA-256 VERIFIED`, YARA khớp `AutoDFIR_PowerShell_Obfuscation_Memory` & `AutoDFIR_Smoke_Test_Marker`; đã revert `WIN10-VICTIM` về Snapshot `Win10_M3_AR_Ready`.
+- [ ] **Mốc 4:** Dựng pfSense CE 2.7.2 + SPAN Port -> chuyển đổi IP các VM sang dải `192.168.10.x` / `192.168.99.x` (giữ Host-Only `192.168.56.10` OOBM trên Ubuntu) -> cài Suricata tích hợp `eve.json` vào Wazuh.
+- [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon) -> kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
 
 ## 7. Hướng dẫn cho AI Agent (Antigravity)
 - Giao tiếp bằng tiếng Việt, trực diện, chính xác kỹ thuật, không dùng văn phong sáo rỗng.
+- Mọi bước hướng dẫn triển khai phải gắn nhãn rõ máy thực hiện (`[Máy Host - Windows]`, `[Máy ảo pfSense - VirtualBox Console / WebGUI]`, `[Máy ảo Ubuntu-Wazuh-SOC - Console / SSH]`, `[Máy ảo WIN10-VICTIM - Console]`), và phải báo cáo đề xuất chờ duyệt trước khi thực hiện thao tác tự động.
 - Mọi script, rule XML/Suricata/YARA và tài liệu cấu hình được tạo ra phải lưu đúng vào cấu trúc thư mục của `D:\AutoDFIR-SOAR\`.
 - Khi chỉnh sửa script/rule, luôn kèm lệnh kiểm tra cú pháp (ví dụ `wazuh-analysisd -t`, `suricata -T`) và tiêu chí xác minh thực tế.
 - Nếu người dùng đang ở chế độ Bootstrap (`192.168.56.10`), tạm dùng IP này trong cấu hình test và ghi chú rõ biến cần đổi sang `192.168.99.10` khi chuyển sang mạng pfSense.

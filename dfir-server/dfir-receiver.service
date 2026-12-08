@@ -1,0 +1,19 @@
+[Unit]
+Description=AutoDFIR Evidence Receiver Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=socadmin
+Group=socadmin
+WorkingDirectory=/opt/dfir-server
+EnvironmentFile=/opt/dfir-server/.env
+ExecStart=/opt/dfir-server/venv/bin/python /opt/dfir-server/dfir_receiver.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

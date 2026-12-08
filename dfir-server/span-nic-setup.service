@@ -1,0 +1,20 @@
+[Unit]
+Description=Configure SPAN Interface Promiscuous Mode and Disable Offloads
+After=network-online.target
+Wants=network-online.target
+Before=suricata.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=SPAN_IFACE=enp0s8
+ExecStart=/usr/sbin/ip link set dev ${SPAN_IFACE} up promisc on
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} gro off
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} lro off
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} tso off
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} gso off
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} rx off
+ExecStart=-/usr/sbin/ethtool -K ${SPAN_IFACE} tx off
+
+[Install]
+WantedBy=multi-user.target
