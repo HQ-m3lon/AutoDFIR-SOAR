@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Continue"
 
-$SocServerIp = "192.168.56.10"
+$SocServerIp = "192.168.99.10"
 $DfirUploadUrl = "http://${SocServerIp}:8000/upload"
 $StagingRoot = "C:\DFIR_Staging"
 $ProcdumpPath = "C:\DFIR_Tools\procdump64.exe"

@@ -1,0 +1,50 @@
+=== SYSTEMD STATUS ===
+active
+active
+=== WAZUH DAEMONS ===
+wazuh-clusterd not running...
+wazuh-modulesd is running...
+wazuh-monitord is running...
+wazuh-logcollector is running...
+wazuh-remoted is running...
+wazuh-syscheckd is running...
+wazuh-analysisd is running...
+wazuh-maild not running...
+wazuh-execd is running...
+wazuh-db is running...
+wazuh-authd is running...
+wazuh-agentlessd not running...
+wazuh-integratord not running...
+wazuh-csyslogd not running...
+wazuh-apid is running...
+=== AGENT LIST ===
+
+Wazuh agent_control. List of available agents:
+   ID: 000, Name: Ubuntu-Wazuh-SOC (server), IP: 127.0.0.1, Active/Local
+   ID: 001, Name: WIN10-VICTIM, IP: any, Active
+
+List of agentless devices:
+
+=== AGENT 001 DETAIL ===
+
+Wazuh agent_control. Agent information:
+   Agent ID:   001
+   Agent Name: WIN10-VICTIM
+   IP address: any
+   Status:     Active
+
+   Operating system:    Microsoft Windows 10 Home
+   Client version:      Wazuh v4.14.11
+   Configuration hash:  ab73af41699f13fdd81903b5f23d8d00
+   Shared file hash:    a9cd45e9803d6d5bdc516507c38e5d84
+   Last keep alive:     1796760890
+
+   Syscheck last started at:  Tue Dec  8 10:57:45 2026
+   Syscheck last ended at:    Tue Dec  8 10:57:57 2026
+
+=== RESOURCES ===
+               total        used        free      shared  buff/cache   available
+Mem:           5.8Gi       3.0Gi       182Mi       1.2Mi       2.9Gi       2.8Gi
+Swap:          2.0Gi        12Ki       2.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        59G   24G   32G  43% /

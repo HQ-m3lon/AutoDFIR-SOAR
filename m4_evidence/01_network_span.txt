@@ -1,0 +1,25 @@
+=== IP ADDR ===
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+enp0s3           UP             192.168.99.10/24 fe80::a00:27ff:fe70:58d2/64 
+enp0s8           UP             fe80::a00:27ff:fe86:4d62/64 
+enp0s9           UP             192.168.56.10/24 fe80::a00:27ff:fe06:8e7f/64 
+=== IP ROUTE ===
+default via 192.168.99.1 dev enp0s3 proto static 
+192.168.56.0/24 dev enp0s9 proto kernel scope link src 192.168.56.10 
+192.168.99.0/24 dev enp0s3 proto kernel scope link src 192.168.99.10 
+=== ENP0S8 LINK ===
+3: enp0s8: <BROADCAST,MULTICAST,PROMISC,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP mode DEFAULT group default qlen 1000
+    link/ether 08:00:27:86:4d:62 brd ff:ff:ff:ff:ff:ff
+=== ENP0S8 OFFLOAD ===
+tcp-segmentation-offload: off
+generic-receive-offload: off
+large-receive-offload: off [fixed]
+=== SPAN SERVICE ===
+● span-nic-setup.service - Configure SPAN Interface Promiscuous Mode and Disable Offloads
+     Loaded: loaded (/etc/systemd/system/span-nic-setup.service; enabled; preset: enabled)
+     Active: active (exited) since Tue 2026-12-08 18:53:22 UTC; 1h 21min ago
+   Main PID: 4195 (code=exited, status=0/SUCCESS)
+        CPU: 45ms
+
+Dec 08 18:53:22 Ubuntu-Wazuh-SOC systemd[1]: Starting span-nic-setup.service - Configure SPAN Interface Promiscuous Mode and Disable Offloads...
+Dec 08 18:53:22 Ubuntu-Wazuh-SOC systemd[1]: Finished span-nic-setup.service - Configure SPAN Interface Promiscuous Mode and Disable Offloads.

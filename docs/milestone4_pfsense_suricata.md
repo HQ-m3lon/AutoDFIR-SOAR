@@ -262,9 +262,11 @@ ethtool -k enp0s8 | grep -E "generic-receive-offload|large-receive-offload|tcp-s
 ```powershell
 $agentConf = "C:\Program Files (x86)\ossec-agent\ossec.conf"
 Copy-Item $agentConf "$agentConf.bak" -Force
-(Get-Content $agentConf -Raw) -replace '192\.168\.56\.10', '192.168.99.10' | Set-Content $agentConf -Encoding UTF8
+(Get-Content $agentConf -Raw) -replace '192\.168\.56\.10', '192.168.99.10' | Set-Content $agentConf -Encoding ASCII
 Select-String -Path $agentConf -Pattern "192\.168\.99\.10"
 ```
+
+*(Lưu ý: Dùng `-Encoding ASCII` để tránh PowerShell 5.1 chèn UTF-8 BOM làm lỗi parser XML của Wazuh Agent).*
 
    - Đổi biến `$SocServerIp` trong `C:\Program Files (x86)\ossec-agent\active-response\bin\dfir-triage.ps1` từ `192.168.56.10` thành `192.168.99.10`:
 
@@ -294,9 +296,16 @@ Tiêu chí đạt: cổng `1514` và `8000` trả `TcpTestSucceeded : True`; c�
 
 ## Giai đoạn 8: Cài đặt Suricata NIDS & Tích hợp `eve.json` vào Wazuh
 
-1. **`[Máy ảo Ubuntu-Wazuh-SOC - SSH]`** Kiểm tra dung lượng RAM trống trước khi cài và nạp Suricata + bộ rules ET Open (khuyến nghị tổng RAM VM từ `6 GB` đến `8 GB` khi chạy chung Wazuh All-in-One + FastAPI + Suricata):
+1. **`[Máy ảo Ubuntu-Wazuh-SOC - SSH]`** Kiểm tra dung lượng RAM & Swap trước khi cài và nạp Suricata + bộ rules ET Open (nếu `Swap` là `0B` trên VM `6 GB` RAM, tạo thêm Swap `2.0 GiB` để tránh OOM-Killer):
 
 ```bash
+free -h
+# Nếu Swap là 0B, tạo /swapfile 2 GiB bền vững:
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 free -h
 ```
 
@@ -373,29 +382,39 @@ sudo systemctl status wazuh-manager --no-pager
 
 ## Giai đoạn 9: Checklist Xác minh Mốc 4 (6 Điểm)
 
-Thực hiện kiểm thử hành vi an toàn từ **`[Máy ảo WIN10-VICTIM - VirtualBox Console]`**:
+Thực hiện kiểm thử hành vi an toàn từ **`[Máy ảo WIN10-VICTIM - VirtualBox Console]`** *(lưu ý: `testmynids.org` hiện là parked domain không còn trả chuỗi `uid=0(root)`, nên dùng `httpbin.org` từ `$EXTERNAL_NET` cùng các kịch bản ET Open và SYN scan bên dưới)*:
 
 ```powershell
+# 1. ET Open User-Agent (SID 2008983 BlackSun & SID 2024364 Nmap)
+curl.exe -s -A "BlackSun" "http://example.com" | Out-Null
+curl.exe -s -A "Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)" "http://example.com" | Out-Null
+
+# 2. Custom Rule SID 9000001 (uid=0(root) trong HTTP response từ $EXTERNAL_NET)
+curl.exe -s "http://httpbin.org/get?res=uid=0(root)" | Out-Null
+
+# 3. Custom Rule SID 9000002 (WindowsPowerShell User-Agent)
 Invoke-WebRequest -Uri "http://example.com" -UseBasicParsing | Select-Object StatusCode
-curl.exe -s "http://testmynids.org/uid/index.html"
+
+# 4. Custom Rule SID 9000003 (30 TCP SYN bất đồng bộ sang 192.168.99.10)
+1..30 | ForEach-Object { $c = New-Object System.Net.Sockets.TcpClient; $null = $c.BeginConnect("192.168.99.10", (3000 + $_), $null, $null) }
 ```
 
 Kiểm tra đủ 6 tiêu chí trên **`[Máy ảo Ubuntu-Wazuh-SOC - SSH]`** và **`[Máy Host - Windows]`**:
 
-1. **Wazuh Agent kết nối qua VLAN 99:** `sudo /var/ossec/bin/agent_control -l` báo `WIN10-VICTIM` ở trạng thái `Active` với IP `192.168.10.10`.
+1. **Wazuh Agent kết nối qua VLAN 99:** `sudo /var/ossec/bin/agent_control -l` báo `WIN10-VICTIM` ở trạng thái `Active` với IP `any` (hoặc `192.168.10.10`).
 2. **Phân tách Firewall pfSense đúng thiết kế:** Từ `WIN10-VICTIM`, `192.168.99.10:1514` và `8000` thông; `192.168.99.10:22` và `443` bị chặn.
 3. **OOBM trên Máy Host hoạt động thông suốt:** Từ `[Máy Host - Windows]`, `ssh socadmin@192.168.56.10` và Wazuh Dashboard `https://192.168.56.10` hoạt động bình thường.
 4. **Suricata ghi log tại `eve.json`:**
    ```bash
-   sudo grep -E "9000001|9000002" /var/log/suricata/eve.json | jq '{timestamp, src_ip, dest_ip, sid: .alert.signature_id, msg: .alert.signature}'
+   sudo grep -E "2008983|2024364|9000001|9000002|9000003" /var/log/suricata/eve.json | jq '{timestamp, src_ip, dest_ip, sid: .alert.signature_id, msg: .alert.signature}'
    ```
-5. **Wazuh nạp và sinh cảnh báo từ `eve.json` (built-in Suricata decoder/rule `86601`):**
+5. **Wazuh nạp và sinh cảnh báo từ `eve.json` (built-in Suricata decoder/rule `86601`; dùng `jq -R -c 'fromjson? | ...'` để bỏ qua an toàn nếu có dòng JSON cũ bị lỗi):**
    ```bash
-   sudo grep -aE "9000001|9000002" /var/ossec/logs/alerts/alerts.json | tail -n 5
+   sudo grep -aE "2008983|2024364|9000001|9000002|9000003" /var/ossec/logs/alerts/alerts.json | jq -R -c 'fromjson? | {timestamp, rule_id: .rule.id, sid: .data.alert.signature_id, sig: .data.alert.signature}'
    ```
-6. **Chụp Snapshot cố định Mốc 4 (tắt gọn các VM trước khi chụp):**
-   - `pfSense-FW`: **`pfSense_M4_Ready`**
+6. **Chụp Snapshot cố định Mốc 4 (dọn `/tmp/` trên Ubuntu và tắt gọn các VM trước khi chụp):**
+   - `pfSense-FW`: **`pfSense_M4_VLAN_SPAN_Ready`**
    - `Ubuntu-Wazuh-SOC`: **`Wazuh_M4_Suricata_Ready`**
    - `WIN10-VICTIM`: **`Win10_M4_VLAN10_Ready`**
 
-*(Lưu ý đồng bộ repo trên `[Máy Host - Windows]` sau khi chuyển mạng xong: cập nhật `$SocServerIp = "192.168.99.10"` trong `D:\AutoDFIR-SOAR\endpoint-dfir\scripts\dfir-triage.ps1` ở bước mở đầu Mốc 5 để khớp với hạ tầng mới).*
+*(Đã đồng bộ `$SocServerIp = "192.168.99.10"` trong `D:\AutoDFIR-SOAR\endpoint-dfir\scripts\dfir-triage.ps1` ở bước nghiệm thu Mốc 4).*

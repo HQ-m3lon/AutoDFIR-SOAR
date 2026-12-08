@@ -48,10 +48,12 @@ AutoDFIR-SOAR/
 │       └── rules.yar                  # YARA rules quét RAM dump
 ├── suricata-rules/
 │   └── local.rules                    # Custom Suricata behavioral rules (SID 9000001+)
+├── m4_evidence/                       # Bằng chứng nghiệm thu Mốc 4 (đã ẩn IP WAN public)
 └── docs/
     ├── sample_sysmon_alert.json       # Mẫu log Sysmon Event ID 1 trên Wazuh 4.14
     ├── smoke_test_m3.md               # Hướng dẫn deploy & Smoke Test Mốc 3 (Bootstrap)
     ├── milestone4_pfsense_suricata.md # Hướng dẫn triển khai Mốc 4 (pfSense + SPAN + Suricata)
+    ├── milestone4_acceptance_report.md # Báo cáo nghiệm thu Mốc 4
     └── diagrams/
 ```
 
@@ -63,7 +65,10 @@ AutoDFIR-SOAR/
   - `dfir-receiver.service` (`systemd`) chạy ổn định trên cổng `8000`, Telegram Bot Alert trả về `"ok": true`.
   - Smoke Test `AUTODFIR_SMOKE_TEST_MARKER_2026` (PID `9432`) đạt 5/5 tiêu chí: Rule `100100` nổ, cô lập mạng chọn lọc (`ping 8.8.8.8` rớt `General failure`, cổng `8000` `TcpTestSucceeded: True`), thu thập `proc_9432.dmp` trong gói `.zip` (~81.5 MB), kiểm tra `SHA-256 VERIFIED`, YARA khớp cả `AutoDFIR_PowerShell_Obfuscation_Memory` và `AutoDFIR_Smoke_Test_Marker`.
   - Kiểm chứng khôi phục mạng với `dfir-unisolate.ps1` và cố định Snapshot `Win10_M3_AR_Ready`.
-- [ ] **Mốc 4:** Dựng pfSense CE 2.7.2 + SPAN Port, chuyển mạng `192.168.10.x` / `192.168.99.x` (giữ OOBM `192.168.56.10`), cài Suricata `af-packet` tích hợp `eve.json` vào Wazuh.
+- [x] **Mốc 4:** Nghiệm thu phân vùng VLAN qua `pfSense CE 2.7.2`, SPAN Port (`enp0s8`) và `Suricata 8.0.8 RELEASE` tích hợp `eve.json` -> Wazuh:
+  - Phân tách pfSense đúng thiết kế (`1514`/`8000` thông; `22`/`443` bị chặn từ `WIN10-VICTIM`); `Ubuntu-Wazuh-SOC` bổ sung Swap `2.0 GiB` + `detect.profile: low`, `ufw` giữ `inactive`.
+  - Suricata `--af-packet` nạp `53.703` rules (`0 failed`, `0 skipped`), kiểm thử khớp `12/12` cảnh báo giữa `eve.json` và Wazuh `alerts.json` (Rule `86601`, gồm `2008983`, `2024364`, `9000001`, `9000002`, `9000003`); chi tiết tại [docs/milestone4_acceptance_report.md](docs/milestone4_acceptance_report.md).
+  - Bộ Snapshot Mốc 4: `pfSense_M4_VLAN_SPAN_Ready`, `Wazuh_M4_Suricata_Ready`, `Win10_M4_VLAN10_Ready`.
 - [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon), kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
 
 ## 5. Tài liệu Hướng dẫn Triển khai
@@ -71,3 +76,4 @@ AutoDFIR-SOAR/
 - Ngữ cảnh & quy ước kỹ thuật: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 - Triển khai & Smoke Test Mốc 3 (Bootstrap): [docs/smoke_test_m3.md](docs/smoke_test_m3.md)
 - Triển khai Mốc 4 (pfSense + SPAN + Suricata): [docs/milestone4_pfsense_suricata.md](docs/milestone4_pfsense_suricata.md)
+- Báo cáo nghiệm thu Mốc 4: [docs/milestone4_acceptance_report.md](docs/milestone4_acceptance_report.md)

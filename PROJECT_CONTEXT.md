@@ -52,10 +52,12 @@
       │   ├── span-nic-setup.service      # Systemd unit bật promisc + tắt offload cho SPAN NIC
       │   ├── requirements.txt
       │   └── .env.example
+      ├── m4_evidence\                 # Bằng chứng nghiệm thu Mốc 4 (đã ẩn IP WAN public)
       └── docs\
           ├── sample_sysmon_alert.json    # Mẫu Sysmon Event ID 1 từ Wazuh 4.14
           ├── smoke_test_m3.md            # Hướng dẫn deploy & Smoke Test Mốc 3 (Bootstrap)
           ├── milestone4_pfsense_suricata.md # Hướng dẫn triển khai Mốc 4 (pfSense + SPAN + Suricata)
+          ├── milestone4_acceptance_report.md # Báo cáo nghiệm thu Mốc 4
           └── diagrams\                   # Sơ đồ kiến trúc, nhật ký test, benchmark
   ```
 
@@ -89,7 +91,7 @@
 - [x] **Mốc 1:** Hoàn tất cài đặt `Ubuntu-Wazuh-SOC` (Ubuntu 24.04 LTS + Wazuh 4.14 All-in-One trên `192.168.56.10`) và tạo Snapshot `Wazuh_4.14_Ready`.
 - [x] **Mốc 2:** Dựng `WIN10-VICTIM` + Sysmon + Wazuh Agent 4.14 -> xác nhận log Sysmon về Wazuh Dashboard.
 - [x] **Mốc 3:** Hoàn tất và nghiệm thu End-to-End luồng Active Response (`dfir-triage.cmd`, `dfir-triage.ps1`, `dfir-unisolate.ps1`) + `dfir-receiver.service` (`systemd` cổng `8000`) + Telegram (`"ok": true`). Smoke Test `AUTODFIR_SMOKE_TEST_MARKER_2026` (PID `9432`) pass đủ 5/5 tiêu chí: Rule `100100` nổ, cô lập mạng chọn lọc (`ping 8.8.8.8` rớt, cổng `8000` thông), dump `proc_9432.dmp` (gói `.zip` ~81.5 MB), `SHA-256 VERIFIED`, YARA khớp `AutoDFIR_PowerShell_Obfuscation_Memory` & `AutoDFIR_Smoke_Test_Marker`; đã revert `WIN10-VICTIM` về Snapshot `Win10_M3_AR_Ready`.
-- [ ] **Mốc 4:** Dựng pfSense CE 2.7.2 + SPAN Port -> chuyển đổi IP các VM sang dải `192.168.10.x` / `192.168.99.x` (giữ Host-Only `192.168.56.10` OOBM trên Ubuntu) -> cài Suricata tích hợp `eve.json` vào Wazuh.
+- [x] **Mốc 4:** Hoàn tất và nghiệm thu Mốc 4: dựng `pfSense CE 2.7.2` phân tách `LAN_VLAN10` (`192.168.10.0/24`) & `SOC_VLAN99` (`192.168.99.0/24`) + Bridge/SPAN Port (`enp0s8`, `span-nic-setup.service`, giữ OOBM `192.168.56.10` và `ufw inactive`); bổ sung Swap `2.0 GiB` + `detect.profile: low`; cài `Suricata 8.0.8 RELEASE` (`--af-packet`, 4 worker threads, nạp `53.703` rules `0 failed`, `0 skipped`) tích hợp `/var/log/suricata/eve.json` vào Wazuh; kiểm thử khớp `12/12` cảnh báo giữa `eve.json` và Wazuh `alerts.json` (Rule `86601`, gồm `2008983`, `2024364`, `9000001`, `9000002`, `9000003`); đồng bộ `$SocServerIp = "192.168.99.10"` trong `dfir-triage.ps1`. Bộ Snapshot Mốc 4: `pfSense_M4_VLAN_SPAN_Ready`, `Wazuh_M4_Suricata_Ready`, `Win10_M4_VLAN10_Ready`.
 - [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon) -> kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
 
 ## 7. Hướng dẫn cho AI Agent (Antigravity)
