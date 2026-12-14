@@ -26,3 +26,6 @@ wazuh-passwords.txt
 # OS & Editor Files
 .DS_Store
 Thumbs.db
+
+# Exported Office Documents
+*.docx

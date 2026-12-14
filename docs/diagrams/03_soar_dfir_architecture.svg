@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <style>
+      .title { font-family: "Segoe UI", Arial, sans-serif; font-size: 21px; font-weight: 700; fill: #0f172a; }
+      .subtitle { font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; font-weight: 500; fill: #475569; }
+      .z-hdr { font-family: "Segoe UI", Arial, sans-serif; font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .c-hdr { font-family: "Segoe UI", Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #ffffff; }
+      .body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; fill: #1e293b; }
+      .kpi { font-family: "Segoe UI", Arial, sans-serif; font-size: 13.5px; font-weight: 700; fill: #0f766e; }
+      .edge { font-family: "Segoe UI", Arial, sans-serif; font-size: 11.5px; font-weight: 700; }
+    </style>
+    <marker id="s-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="s-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+    </marker>
+    <marker id="s-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="720" fill="#ffffff"/>
+  <text x="640" y="36" text-anchor="middle" class="title">03. Closed-Loop SOAR Containment &amp; Live DFIR Evidence Pipeline</text>
+  <text x="640" y="59" text-anchor="middle" class="subtitle">Selective Containment Preserving RAM -&gt; Volatile Artifact Acquisition -&gt; SHA-256 &amp; YARA Verification -&gt; Telegram Alert</text>
+
+  <!-- ENDPOINT CONTAINER (Stages 1-3) -->
+  <rect x="28" y="88" width="854" height="482" rx="10" fill="#f8fafc" stroke="#2563eb" stroke-width="2"/>
+  <path d="M 28 98 Q 28 88 38 88 L 872 88 Q 882 88 882 98 L 882 130 L 28 130 Z" fill="#1d4ed8"/>
+  <text x="455" y="114" text-anchor="middle" class="z-hdr">WIN10-VICTIM -- Local Execution via Wazuh Active Response (timeout=0)</text>
+
+  <!-- STAGE 1 -->
+  <rect x="46" y="154" width="248" height="392" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <path d="M 46 162 Q 46 154 54 154 L 286 154 Q 294 154 294 162 L 294 194 L 46 194 Z" fill="#b91c1c"/>
+  <text x="170" y="179" text-anchor="middle" class="c-hdr">1. Selective Containment (~2.5 s)</text>
+  <text x="60" y="222" class="body"><tspan font-weight="700">Trigger &amp; Parse:</tspan></text>
+  <text x="60" y="244" class="body">- Alert 100100 / 100300 (Lvl 12)</text>
+  <text x="60" y="266" class="body">- dfir-triage.cmd reads STDIN JSON</text>
+  <text x="60" y="288" class="body">- Extracts Target PID &amp; Rule ID</text>
+  <text x="60" y="324" class="body"><tspan font-weight="700">netsh advfirewall:</tspan></text>
+  <text x="60" y="346" class="body">- Block all Inbound &amp; Outbound</text>
+  <text x="60" y="368" class="body">- Allow only TCP 1514, 1515, 8000</text>
+  <text x="60" y="390" class="body">  to 192.168.99.10 (SOC Server)</text>
+  <text x="60" y="426" class="body"><tspan font-weight="700">Outcome:</tspan></text>
+  <text x="60" y="448" class="body">- Stops C2 &amp; lateral movement</text>
+  <text x="60" y="470" class="body">- Preserves process memory in RAM</text>
+  <text x="60" y="492" class="body">- Recovery script: dfir-unisolate.ps1</text>
+
+  <!-- STAGE 2 -->
+  <rect x="334" y="154" width="250" height="392" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+  <path d="M 334 162 Q 334 154 342 154 L 576 154 Q 584 154 584 162 L 584 194 L 334 194 Z" fill="#0f766e"/>
+  <text x="459" y="179" text-anchor="middle" class="c-hdr">2. Live Forensic Acquisition</text>
+  <text x="348" y="222" class="body"><tspan font-weight="700">Volatile Memory (RAM):</tspan></text>
+  <text x="348" y="244" class="body">- procdump64.exe -accepteula -ma</text>
+  <text x="348" y="266" class="body">- Dumps proc_&lt;PID&gt;.dmp (~225 MiB)</text>
+  <text x="348" y="288" class="body">- Logs gracefully if PID exited</text>
+  <text x="348" y="324" class="body"><tspan font-weight="700">Host Artifacts (29 files):</tspan></text>
+  <text x="348" y="346" class="body">- alert.json &amp; triage_summary.txt</text>
+  <text x="348" y="368" class="body">- Win32_Process (PPID + CmdLine)</text>
+  <text x="348" y="390" class="body">- Get-NetTCPConnection (Sockets)</text>
+  <text x="348" y="412" class="body">- Registry Run (HKLM/HKCU/HKU)</text>
+  <text x="348" y="434" class="body">- Up to 20 latest Prefetch (.pf)</text>
+  <text x="348" y="470" class="body"><tspan font-weight="700">Case Staging Directory:</tspan></text>
+  <text x="348" y="492" class="body">C:\DFIR_Staging\Case_&lt;Host&gt;_&lt;TS&gt;\</text>
+
+  <!-- STAGE 3 -->
+  <rect x="624" y="154" width="240" height="392" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+  <path d="M 624 162 Q 624 154 632 154 L 856 154 Q 864 154 864 162 L 864 194 L 624 194 Z" fill="#1d4ed8"/>
+  <text x="744" y="179" text-anchor="middle" class="c-hdr">3. Packaging &amp; Chain of Custody</text>
+  <text x="638" y="222" class="body"><tspan font-weight="700">Archive &amp; Hash (Endpoint):</tspan></text>
+  <text x="638" y="244" class="body">- Compresses Case_&lt;Host&gt;_&lt;TS&gt;.zip</text>
+  <text x="638" y="266" class="body">  (measured size ~80 MiB)</text>
+  <text x="638" y="288" class="body">- Computes SHA-256 (Get-FileHash)</text>
+  <text x="638" y="324" class="body"><tspan font-weight="700">VLAN Evidence Upload:</tspan></text>
+  <text x="638" y="346" class="body">- HTTP POST /upload (port 8000)</text>
+  <text x="638" y="368" class="body">- Sends sha256, hostname, rule, pid</text>
+  <text x="638" y="390" class="body">- Allowed via pfSense VLAN ACL</text>
+  <text x="638" y="412" class="body">- 3x retry loop on network delay</text>
+  <text x="638" y="448" class="body"><tspan font-weight="700">Execution Audit Log:</tspan></text>
+  <text x="638" y="470" class="body">- triage_execution.log</text>
+
+  <!-- SOC CONTAINER (Stage 4 + Telegram) -->
+  <rect x="928" y="88" width="324" height="482" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+  <path d="M 928 98 Q 928 88 938 88 L 1242 88 Q 1252 88 1252 98 L 1252 130 L 928 130 Z" fill="#166534"/>
+  <text x="1090" y="114" text-anchor="middle" class="z-hdr">Ubuntu-Wazuh-SOC &amp; SOC Analyst</text>
+
+  <rect x="946" y="154" width="288" height="260" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+  <path d="M 946 162 Q 946 154 954 154 L 1226 154 Q 1234 154 1234 162 L 1234 194 L 946 194 Z" fill="#0f766e"/>
+  <text x="1090" y="179" text-anchor="middle" class="c-hdr">4. DFIR Receiver (FastAPI :8000)</text>
+  <text x="960" y="220" class="body">- Recomputes SHA-256 server-side</text>
+  <text x="960" y="244" class="body">- Custody check: <tspan font-weight="700" fill="#15803d">VERIFIED (2/2)</tspan></text>
+  <text x="960" y="268" class="body">- Safe extraction (Zip Slip guard)</text>
+  <text x="960" y="292" class="body">- YARA scan (rules.yar) on .dmp</text>
+  <text x="960" y="316" class="body">- Stores /var/dfir_evidence/&lt;Case_ID&gt;/</text>
+  <text x="960" y="340" class="body">- Writes custody_metadata.json</text>
+  <text x="960" y="364" class="body">- Ready for Volatility 3 (Stage 2)</text>
+
+  <rect x="946" y="438" width="288" height="108" rx="8" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+  <path d="M 946 446 Q 946 438 954 438 L 1226 438 Q 1234 438 1234 446 L 1234 476 L 946 476 Z" fill="#0e7490"/>
+  <text x="1090" y="462" text-anchor="middle" class="c-hdr">Telegram Bot API (SOC Alert)</text>
+  <text x="960" y="502" class="body">- Sends HTML incident report (sent)</text>
+  <text x="960" y="524" class="body">- Host, Rule, PID, SHA-256, YARA hits</text>
+
+  <!-- ARROWS -->
+  <path d="M 294 344 L 330 344" fill="none" stroke="#dc2626" stroke-width="2.4" marker-end="url(#s-red)"/>
+  <path d="M 584 344 L 620 344" fill="none" stroke="#0d9488" stroke-width="2.4" marker-end="url(#s-teal)"/>
+  <path d="M 864 344 L 942 344" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#s-blue)"/>
+  <rect x="872" y="318" width="64" height="18" rx="3" fill="#ffffff"/>
+  <text x="904" y="331" text-anchor="middle" class="edge" fill="#1d4ed8">POST :8000</text>
+  <path d="M 1090 414 L 1090 434" fill="none" stroke="#0d9488" stroke-width="2.4" marker-end="url(#s-teal)"/>
+
+  <!-- BOTTOM SUMMARY BAR -->
+  <rect x="28" y="600" width="1224" height="84" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+  <text x="640" y="632" text-anchor="middle" class="kpi">MTTD + Dispatch: Avg 1.05 s (1.08 s / 1.02 s)   |   Time-to-Contain: ~2.5 s (&lt;= 2.76 s / &lt;= 2.22 s)</text>
+  <text x="640" y="660" text-anchor="middle" class="body"><tspan font-weight="700">End-to-End Alert -&gt; Custody + YARA + Telegram:</tspan> Avg 23.83 s (24.86 s / 22.80 s)   |   <tspan font-weight="700">Chain of Custody:</tspan> 2/2 SHA-256 VERIFIED</text>
+</svg>

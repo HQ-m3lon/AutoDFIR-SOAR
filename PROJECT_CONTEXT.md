@@ -62,9 +62,15 @@
           ├── milestone5_ruleset_overview.md # Tổng quan bộ luật 3 tầng & Suricata Mốc 5
           ├── milestone5_atomic_test_plan.md # Kế hoạch thực nghiệm Atomic Red Team & Benign Baseline
           ├── milestone5_evaluation_report.md # Báo cáo nghiệm thu định lượng Mốc 5
+          ├── milestone6_project3_final_kit.md # Bảng chỉ số tổng hợp, đề cương, slide & demo Project 3
           ├── scripts\
           │   └── eval_m5_metrics.py      # Script tính Detection, Lọc nhiễu, FPR & MTTR Mốc 5
-          └── diagrams\                   # Sơ đồ kiến trúc, nhật ký test, benchmark
+          └── diagrams\
+              ├── README.md                            # Tổng hợp 4 sơ đồ kiến trúc & Mermaid
+              ├── 01_network_vlan_topology.svg         # Kiến trúc hạ tầng 3 VM, VLAN/SPAN & OOBM
+              ├── 02_detection_correlation_pipeline.svg# Kiến trúc phát hiện 3 tầng & tương quan đa nguồn
+              ├── 03_soar_dfir_architecture.svg        # Chuỗi phản ứng SOAR & Live DFIR
+              └── 04_soar_dfir_sequence.svg            # Biểu đồ tuần tự Rule 100300 & Live DFIR
   ```
 
 ## 4. Kiến trúc Lab & Quy hoạch IP
@@ -99,7 +105,7 @@
 - [x] **Mốc 3:** Hoàn tất và nghiệm thu End-to-End luồng Active Response (`dfir-triage.cmd`, `dfir-triage.ps1`, `dfir-unisolate.ps1`) + `dfir-receiver.service` (`systemd` cổng `8000`) + Telegram (`"ok": true`). Smoke Test `AUTODFIR_SMOKE_TEST_MARKER_2026` (PID `9432`) pass đủ 5/5 tiêu chí: Rule `100100` nổ, cô lập mạng chọn lọc (`ping 8.8.8.8` rớt, cổng `8000` thông), dump `proc_9432.dmp` (gói `.zip` ~81.5 MB), `SHA-256 VERIFIED`, YARA khớp `AutoDFIR_PowerShell_Obfuscation_Memory` & `AutoDFIR_Smoke_Test_Marker`; đã revert `WIN10-VICTIM` về Snapshot `Win10_M3_AR_Ready`.
 - [x] **Mốc 4:** Hoàn tất và nghiệm thu Mốc 4: dựng `pfSense CE 2.7.2` phân tách `LAN_VLAN10` (`192.168.10.0/24`) & `SOC_VLAN99` (`192.168.99.0/24`) + Bridge/SPAN Port (`enp0s8`, `span-nic-setup.service`, giữ OOBM `192.168.56.10` và `ufw inactive`); bổ sung Swap `2.0 GiB` + `detect.profile: low`; cài `Suricata 8.0.8 RELEASE` (`--af-packet`, 4 worker threads, nạp `53.703` rules `0 failed`, `0 skipped`) tích hợp `/var/log/suricata/eve.json` vào Wazuh; kiểm thử khớp `12/12` cảnh báo giữa `eve.json` và Wazuh `alerts.json` (Rule `86601`, gồm `2008983`, `2024364`, `9000001`, `9000002`, `9000003`); đồng bộ `$SocServerIp = "192.168.99.10"` trong `dfir-triage.ps1`. Bộ Snapshot Mốc 4: `pfSense_M4_VLAN_SPAN_Ready`, `Wazuh_M4_Suricata_Ready`, `Win10_M4_VLAN10_Ready`.
 - [x] **Mốc 5:** Hoàn tất và nghiệm thu bộ 8 custom Suricata rules (`SID 9000001–9000008`), bộ 16 luật Wazuh 3 tầng (`100100–100301` với `<global_frequency />`) và bộ 4 luật YARA; thực nghiệm 6 kịch bản tấn công (gồm Atomic Red Team `T1547.001`) + 10 vòng Benign Baseline: Detection Rate `6/6 = 100%`, lọc nhiễu `100219` giảm `24.4%` alert NIDS (`10/41`), NIDS FPR `0%`, False Containment `0%` (`Containment Precision = 2/2 = 100%`), `MTTD + Dispatch ~1.05 s`, `Time-to-Contain ~2.5 s`, `Alert -> Custody 23.83 s`, `2/2 SHA-256 VERIFIED` & Telegram `sent` trên cấu hình tiết kiệm RAM (`5 GB` Ubuntu + `4 GB` Win10 + `1.5 GB` pfSense). Chi tiết tại `docs/milestone5_evaluation_report.md`.
-- [ ] **Mốc 6:** Hoàn thiện sơ đồ kiến trúc/Sequence Diagram (`docs/diagrams/`), báo cáo tổng kết Project 3, slide bảo vệ và kịch bản Demo End-to-End.
+- [x] **Mốc 6:** Hoàn thiện bộ 4 sơ đồ vector chuyên biệt (`docs/diagrams/01_network_vlan_topology.svg`, `02_detection_correlation_pipeline.svg`, `03_soar_dfir_architecture.svg`, `04_soar_dfir_sequence.svg` + Mermaid) và hồ sơ tổng kết/bảo vệ Project 3 (`docs/milestone6_project3_final_kit.md`: bảng chỉ số tổng hợp M1–M5, đề cương báo cáo 5 chương, dàn ý 12 slide bảo vệ + 5 Q&A, kịch bản Live Demo End-to-End); sẵn sàng hoàn thiện báo cáo & bảo vệ Project 3.
 
 ## 7. Hướng dẫn cho AI Agent (Antigravity)
 - Giao tiếp bằng tiếng Việt, trực diện, chính xác kỹ thuật, không dùng văn phong sáo rỗng.
