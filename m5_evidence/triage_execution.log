@@ -1,0 +1,2 @@
+﻿Get-Clipboard | Set-Content -Encoding UTF8 "D:\AutoDFIR-SOAR\m5_evidence\triage_execution.log"
+Get-Item "D:\AutoDFIR-SOAR\m5_evidence\triage_execution.log" | Select-Object Name, Length

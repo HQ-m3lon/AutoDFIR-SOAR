@@ -1,4 +1,4 @@
-<group name="autodfir,sysmon,powershell_abuse,">
+<group name="autodfir,">
   <rule id="100100" level="12">
     <if_sid>61603, 92027, 92028, 92057, 92062</if_sid>
     <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh)\.exe$</field>
@@ -7,5 +7,164 @@
     <mitre>
       <id>T1059.001</id>
     </mitre>
+    <group>sysmon,powershell_abuse,</group>
+  </rule>
+
+  <rule id="100101" level="7">
+    <if_sid>61603, 92027, 92028, 92032, 92062</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|certutil|bitsadmin|curl|mshta|wscript|cscript)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(invoke-webrequest|\biwr\b|\birm\b|invoke-restmethod|start-bitstransfer|-urlcache|/transfer|\bhttps?://)</field>
+    <description>AutoDFIR Host: LOLBin or scripting utility executed network transfer command on $(win.system.computer) (PID: $(win.eventdata.processId))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>sysmon,autodfir_host_suspicious,lolbin_download,</group>
+  </rule>
+
+  <rule id="100102" level="7">
+    <if_sid>61605</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(powershell|pwsh|cmd|certutil|bitsadmin|curl|mshta|wscript|cscript)\.exe$</field>
+    <field name="win.eventdata.initiated" type="pcre2">^true$</field>
+    <field name="win.eventdata.destinationIp" negate="yes" type="pcre2">^(127\.|::1$)</field>
+    <field name="win.eventdata.destinationPort" negate="yes" type="pcre2">^(1514|1515|8000)$</field>
+    <description>AutoDFIR Host: Scripting or LOLBin process $(win.eventdata.image) initiated outbound network connection to $(win.eventdata.destinationIp):$(win.eventdata.destinationPort) (PID: $(win.eventdata.processId))</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>sysmon,autodfir_host_suspicious,suspicious_netconn,</group>
+  </rule>
+
+  <rule id="100103" level="8">
+    <if_sid>61603, 92027, 92028, 92031, 92032, 92062</if_sid>
+    <field name="win.eventdata.image" type="pcre2">(?i)\\(reg|schtasks|cmd|powershell|pwsh|nltest|net|net1|whoami)\.exe$</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(currentversion\\+run|reg\s+add.+\\+run\b|reg\s+save\s+hklm\\+(sam|system)|schtasks\s+/create|nltest\s+/domain_trusts|whoami\s+/all)</field>
+    <description>AutoDFIR Host: Persistence modification or sensitive discovery command executed on $(win.system.computer) (PID: $(win.eventdata.processId))</description>
+    <mitre>
+      <id>T1547.001</id>
+      <id>T1087</id>
+    </mitre>
+    <group>sysmon,autodfir_host_suspicious,host_persistence_discovery,</group>
+  </rule>
+
+  <rule id="100201" level="6">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000002$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1059.001</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100202" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000004$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100203" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000003$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100204" level="7">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000006$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1071.001</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100205" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.severity" type="pcre2">^1$</field>
+    <field name="alert.signature_id" negate="yes" type="pcre2">^900000</field>
+    <description>AutoDFIR NIDS (ET High Severity): $(alert.signature) (SID: $(alert.signature_id))</description>
+    <mitre>
+      <id>T1071</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100206" level="7">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000005$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip))</description>
+    <mitre>
+      <id>T1071.004</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100207" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000007$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1021.002</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100208" level="7">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000008$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1573.002</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100209" level="8">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^9000001$</field>
+    <description>$(alert.signature) ($(src_ip) -> $(dest_ip):$(dest_port))</description>
+    <mitre>
+      <id>T1059</id>
+    </mitre>
+    <group>suricata,autodfir_nids,</group>
+  </rule>
+
+  <rule id="100219" level="0">
+    <if_sid>86601</if_sid>
+    <field name="alert.signature_id" type="pcre2">^(2033355|2071744|2047866)$</field>
+    <description>AutoDFIR NIDS: Suppress redundant informational ET alert ($(alert.signature_id))</description>
+    <group>suricata,autodfir_noise_suppressed,</group>
+  </rule>
+
+  <rule id="100300" level="12" frequency="2" timeframe="60" ignore="120">
+    <if_sid>100101, 100102, 100103</if_sid>
+    <if_matched_group>autodfir_nids</if_matched_group>
+    <global_frequency />
+    <description>AutoDFIR Cross-Correlation: Suspicious host activity ($(win.eventdata.image), PID: $(win.eventdata.processId)) correlated with Suricata NIDS alert on $(win.system.computer)</description>
+    <mitre>
+      <id>T1105</id>
+      <id>T1059.001</id>
+    </mitre>
+    <group>correlation,autodfir_ar_trigger,</group>
+  </rule>
+
+  <rule id="100301" level="11" frequency="2" timeframe="60" ignore="60">
+    <if_group>autodfir_nids</if_group>
+    <if_matched_group>autodfir_host_suspicious</if_matched_group>
+    <global_frequency />
+    <description>AutoDFIR Cross-Correlation (SIEM Escalation): Suricata NIDS alert ($(alert.signature), SID $(alert.signature_id)) correlated with recent host Sysmon activity</description>
+    <mitre>
+      <id>T1071.001</id>
+      <id>T1105</id>
+    </mitre>
+    <group>correlation,autodfir_siem_escalation,</group>
   </rule>
 </group>

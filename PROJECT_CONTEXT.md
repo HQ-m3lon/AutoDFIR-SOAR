@@ -32,12 +32,12 @@
       ├── README.md
       ├── PROJECT_CONTEXT.md
       ├── suricata-rules\
-      │   └── local.rules                 # Custom Suricata behavioral rules (SID 9000001+)
+      │   └── local.rules                 # 8 Custom Suricata behavioral rules (SID 9000001-9000008)
       ├── wazuh-configs\
-      │   ├── ossec-active-response.xml   # Snippet <command> + <active-response> cho Manager
+      │   ├── ossec-active-response.xml   # Snippet <command> + <active-response> (100100,100300)
       │   ├── ossec-suricata-localfile.xml# Snippet <localfile> đọc eve.json
       │   ├── rules\
-      │   │   └── local_rules.xml         # Rule 100100 (T1059.001) & Correlation rules
+      │   │   └── local_rules.xml         # 16 rules 3 tầng (100100-100301, <global_frequency />)
       │   └── decoders\                   # Custom decoders (nếu cần)
       ├── endpoint-dfir\
       │   └── scripts\
@@ -46,18 +46,24 @@
       │       └── dfir-unisolate.ps1      # Gỡ cô lập firewall Windows khi test/debug
       ├── dfir-server\
       │   ├── yara-rules\
-      │   │   └── rules.yar               # YARA memory & smoke test rules
+      │   │   └── rules.yar               # 4 YARA memory & smoke test rules
       │   ├── dfir_receiver.py            # FastAPI upload + SHA-256 verify + yara-python + Telegram
       │   ├── dfir-receiver.service       # Systemd unit cho DFIR Receiver trên Ubuntu
       │   ├── span-nic-setup.service      # Systemd unit bật promisc + tắt offload cho SPAN NIC
       │   ├── requirements.txt
       │   └── .env.example
       ├── m4_evidence\                 # Bằng chứng nghiệm thu Mốc 4 (đã ẩn IP WAN public)
+      ├── m5_evidence\                 # Bằng chứng định lượng Mốc 5 (eve/wazuh/custody/resources)
       └── docs\
           ├── sample_sysmon_alert.json    # Mẫu Sysmon Event ID 1 từ Wazuh 4.14
           ├── smoke_test_m3.md            # Hướng dẫn deploy & Smoke Test Mốc 3 (Bootstrap)
           ├── milestone4_pfsense_suricata.md # Hướng dẫn triển khai Mốc 4 (pfSense + SPAN + Suricata)
           ├── milestone4_acceptance_report.md # Báo cáo nghiệm thu Mốc 4
+          ├── milestone5_ruleset_overview.md # Tổng quan bộ luật 3 tầng & Suricata Mốc 5
+          ├── milestone5_atomic_test_plan.md # Kế hoạch thực nghiệm Atomic Red Team & Benign Baseline
+          ├── milestone5_evaluation_report.md # Báo cáo nghiệm thu định lượng Mốc 5
+          ├── scripts\
+          │   └── eval_m5_metrics.py      # Script tính Detection, Lọc nhiễu, FPR & MTTR Mốc 5
           └── diagrams\                   # Sơ đồ kiến trúc, nhật ký test, benchmark
   ```
 
@@ -75,12 +81,12 @@
 | VM | Cấu hình | Network Adapters (Promiscuous: Allow All cho Internal) | IP / Vai trò |
 | :--- | :--- | :--- | :--- |
 | **pfSense CE 2.7.2** | 1 vCPU, 1.5 GB RAM | `em0` WAN (NAT/Bridged)<br>`em1` LAN (`LAN_VLAN10`)<br>`em2` OPT1 (`SOC_VLAN99`)<br>`em3` OPT2 (`SPAN_LINK`) | DHCP<br>`192.168.10.1/24`<br>`192.168.99.1/24`<br>No IP (Bridge SPAN từ `em1`) |
-| **Ubuntu-Wazuh-SOC** | 4 vCPU, 8 GB RAM, 60 GB | Adapter 1: `SOC_VLAN99`<br>Adapter 2: `SPAN_LINK`<br>Adapter 3: `Host-Only` (OOBM) | `192.168.99.10/24` (gw `192.168.99.1`)<br>No IP (`promisc on`, offload off, Suricata `af-packet`)<br>`192.168.56.10/24` (không gateway; SSH/SCP/Dashboard/SSH Tunnel từ Máy Host) |
+| **Ubuntu-Wazuh-SOC** | 4 vCPU, 5 GB RAM (+2.0 GiB Swap; khuyến nghị 6–8 GB nếu Host dư), 60 GB | Adapter 1: `SOC_VLAN99`<br>Adapter 2: `SPAN_LINK`<br>Adapter 3: `Host-Only` (OOBM) | `192.168.99.10/24` (gw `192.168.99.1`)<br>No IP (`promisc on`, offload off, Suricata `af-packet`)<br>`192.168.56.10/24` (không gateway; SSH/SCP/Dashboard/SSH Tunnel từ Máy Host) |
 | **WIN10-VICTIM** | 2 vCPU, 4 GB RAM, 40-50 GB | Adapter 1: `LAN_VLAN10` | `192.168.10.10/24` (gw `192.168.10.1`, Sysmon + Wazuh Agent + ProcDump + Atomic Red Team) |
 
 ## 5. Luồng Kỹ thuật & Quy ước Mã nguồn (GĐ1)
-- **Wazuh Trigger Rule mẫu:** Rule ID `100100` (level `12`, kế thừa `61603, 92027, 92028, 92057, 92062`), ánh xạ MITRE `T1059.001`.
-- **Wazuh Active Response:** Khai báo `<command>` tên `autodfir-triage` gọi `dfir-triage.cmd` (wrapper truyền `STDIN` Alert JSON sang `dfir-triage.ps1`), `<location>local</location>`, `<timeout>0</timeout>`.
+- **Wazuh Trigger Rules:** Rule trực tiếp `100100` (level `12`, kế thừa `61603, 92027, 92028, 92057, 92062`, MITRE `T1059.001`) và Rule tương quan đa nguồn `100300` (level `12`, `frequency="2"`, `timeframe="60"`, `<global_frequency />`, kết nối Host `100101–100103` trên `agent 001` với NIDS `autodfir_nids` trên `agent 000`).
+- **Wazuh Active Response:** Khai báo `<command>` tên `autodfir-triage` gọi `dfir-triage.cmd` (wrapper truyền `STDIN` Alert JSON sang `dfir-triage.ps1`), `<rules_id>100100,100300</rules_id>`, `<location>local</location>`, `<timeout>0</timeout>`.
 - **Thư mục công cụ trên Windows:** `C:\DFIR_Tools\` (`Sysmon64.exe`, `procdump64.exe`, `dfir-unisolate.ps1`), `C:\DFIR_Staging\` (đã thêm Defender Exclusion cùng `active-response\bin`).
 - **DFIR Evidence Server (Ubuntu):** FastAPI chạy qua `dfir-receiver.service` (`systemd`, cổng `8000`, `POST /upload`), lưu chứng cứ tại `/var/dfir_evidence/`, biên dịch YARA từ `/opt/dfir-server/yara-rules/rules.yar`, gửi cảnh báo HTML qua Telegram Bot API.
 - **Nguyên tắc thiết kế Rule:** Bắt theo **bản chất hành vi (Behavioral-based)** theo MITRE ATT&CK, tuyệt đối không hardcode IP tấn công hay tên file tĩnh để đảm bảo tính khách quan học thuật.
@@ -92,7 +98,8 @@
 - [x] **Mốc 2:** Dựng `WIN10-VICTIM` + Sysmon + Wazuh Agent 4.14 -> xác nhận log Sysmon về Wazuh Dashboard.
 - [x] **Mốc 3:** Hoàn tất và nghiệm thu End-to-End luồng Active Response (`dfir-triage.cmd`, `dfir-triage.ps1`, `dfir-unisolate.ps1`) + `dfir-receiver.service` (`systemd` cổng `8000`) + Telegram (`"ok": true`). Smoke Test `AUTODFIR_SMOKE_TEST_MARKER_2026` (PID `9432`) pass đủ 5/5 tiêu chí: Rule `100100` nổ, cô lập mạng chọn lọc (`ping 8.8.8.8` rớt, cổng `8000` thông), dump `proc_9432.dmp` (gói `.zip` ~81.5 MB), `SHA-256 VERIFIED`, YARA khớp `AutoDFIR_PowerShell_Obfuscation_Memory` & `AutoDFIR_Smoke_Test_Marker`; đã revert `WIN10-VICTIM` về Snapshot `Win10_M3_AR_Ready`.
 - [x] **Mốc 4:** Hoàn tất và nghiệm thu Mốc 4: dựng `pfSense CE 2.7.2` phân tách `LAN_VLAN10` (`192.168.10.0/24`) & `SOC_VLAN99` (`192.168.99.0/24`) + Bridge/SPAN Port (`enp0s8`, `span-nic-setup.service`, giữ OOBM `192.168.56.10` và `ufw inactive`); bổ sung Swap `2.0 GiB` + `detect.profile: low`; cài `Suricata 8.0.8 RELEASE` (`--af-packet`, 4 worker threads, nạp `53.703` rules `0 failed`, `0 skipped`) tích hợp `/var/log/suricata/eve.json` vào Wazuh; kiểm thử khớp `12/12` cảnh báo giữa `eve.json` và Wazuh `alerts.json` (Rule `86601`, gồm `2008983`, `2024364`, `9000001`, `9000002`, `9000003`); đồng bộ `$SocServerIp = "192.168.99.10"` trong `dfir-triage.ps1`. Bộ Snapshot Mốc 4: `pfSense_M4_VLAN_SPAN_Ready`, `Wazuh_M4_Suricata_Ready`, `Win10_M4_VLAN10_Ready`.
-- [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon) -> kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
+- [x] **Mốc 5:** Hoàn tất và nghiệm thu bộ 8 custom Suricata rules (`SID 9000001–9000008`), bộ 16 luật Wazuh 3 tầng (`100100–100301` với `<global_frequency />`) và bộ 4 luật YARA; thực nghiệm 6 kịch bản tấn công (gồm Atomic Red Team `T1547.001`) + 10 vòng Benign Baseline: Detection Rate `6/6 = 100%`, lọc nhiễu `100219` giảm `24.4%` alert NIDS (`10/41`), NIDS FPR `0%`, False Containment `0%` (`Containment Precision = 2/2 = 100%`), `MTTD + Dispatch ~1.05 s`, `Time-to-Contain ~2.5 s`, `Alert -> Custody 23.83 s`, `2/2 SHA-256 VERIFIED` & Telegram `sent` trên cấu hình tiết kiệm RAM (`5 GB` Ubuntu + `4 GB` Win10 + `1.5 GB` pfSense). Chi tiết tại `docs/milestone5_evaluation_report.md`.
+- [ ] **Mốc 6:** Hoàn thiện sơ đồ kiến trúc/Sequence Diagram (`docs/diagrams/`), báo cáo tổng kết Project 3, slide bảo vệ và kịch bản Demo End-to-End.
 
 ## 7. Hướng dẫn cho AI Agent (Antigravity)
 - Giao tiếp bằng tiếng Việt, trực diện, chính xác kỹ thuật, không dùng văn phong sáo rỗng.

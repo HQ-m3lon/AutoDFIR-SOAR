@@ -6,8 +6,8 @@ Nền tảng Giám sát An toàn Mạng kết hợp Tự động hóa Phản ứ
 
 Hệ thống giảm độ trễ từ lúc phát hiện (Detection) đến lúc cô lập và thu thập chứng cứ khả biến trên RAM (Volatile Evidence Acquisition) theo chuỗi khép kín:
 
-1. **Detection:** Windows Endpoint cài Sysmon64 + Wazuh Agent gửi sự kiện `Microsoft-Windows-Sysmon/Operational` về Wazuh 4.14 Manager. Tại Mốc 4, lưu lượng mạng từ phân vùng Endpoint đi qua pfSense SPAN Port vào Suricata NIDS (`eve.json`) để bổ sung tầng giám sát mạng.
-2. **Selective Containment:** Khi cảnh báo mức cao (`level >= 12`, ví dụ Rule `100100` — MITRE `T1059.001`) kích hoạt, Wazuh Active Response chạy cục bộ trên endpoint để chặn toàn bộ lưu lượng Inbound/Outbound bằng `netsh advfirewall`, chỉ giữ mở kênh TCP tới SOC/DFIR Server (cổng `1514`, `1515`, `8000`).
+1. **Detection & Cross-Correlation:** Windows Endpoint cài Sysmon64 + Wazuh Agent gửi sự kiện `Microsoft-Windows-Sysmon/Operational` về Wazuh 4.14 Manager. Lưu lượng mạng từ phân vùng Endpoint đi qua pfSense SPAN Port vào Suricata NIDS (`eve.json`) với bộ 8 custom behavioral rules (`SID 9000001–9000008`), sau đó được Wazuh xử lý qua bộ 16 luật 3 tầng: tầng Host (`100100–100103`), tầng chuẩn hóa/lọc nhiễu NIDS (`100201–100209`, `100219`), và tầng tương quan đa nguồn `<global_frequency />` (`100300–100301`) để giảm False Positive.
+2. **Selective Containment:** Khi cảnh báo mức cao (`level >= 12`, gồm Rule trực tiếp `100100` hoặc Rule tương quan đa nguồn `100300`) kích hoạt, Wazuh Active Response (`<rules_id>100100,100300</rules_id>`) chạy cục bộ trên endpoint để chặn toàn bộ lưu lượng Inbound/Outbound bằng `netsh advfirewall`, chỉ giữ mở kênh TCP tới SOC/DFIR Server (cổng `1514`, `1515`, `8000`).
 3. **Automated Artifact Acquisition:** Trích xuất `PID` từ Alert JSON qua `STDIN`, chạy `procdump64.exe -ma <PID>` thu thập memory dump tiến trình nghi vấn, kết hợp cây tiến trình (`Win32_Process`), kết nối TCP (`Get-NetTCPConnection`), khóa khởi động Registry (`HKLM`/`HKCU`/`HKEY_USERS`), và 20 file Prefetch (`.pf`) mới nhất.
 4. **Chain of Custody & Auto-Triage:** Đóng gói `.zip`, tính mã băm `SHA-256` tại endpoint và upload về DFIR Receiver Server (FastAPI, cổng `8000`). Server kiểm định lại `SHA-256` (`VERIFIED`/`MISMATCH`), giải nén an toàn chống Zip Slip, quét YARA trên `.dmp` / artifact và gửi báo cáo sự cố qua Telegram Bot API.
 
@@ -28,10 +28,10 @@ AutoDFIR-SOAR/
 ├── README.md
 ├── PROJECT_CONTEXT.md
 ├── wazuh-configs/
-│   ├── ossec-active-response.xml      # Snippet <command> và <active-response> cho Manager
+│   ├── ossec-active-response.xml      # Snippet <command> và <active-response> (100100,100300)
 │   ├── ossec-suricata-localfile.xml   # Snippet <localfile> đọc /var/log/suricata/eve.json
 │   ├── rules/
-│   │   └── local_rules.xml            # Custom rule 100100 (T1059.001)
+│   │   └── local_rules.xml            # 16 rules 3 tầng (100100-100301, <global_frequency />)
 │   └── decoders/
 ├── endpoint-dfir/
 │   └── scripts/
@@ -45,15 +45,21 @@ AutoDFIR-SOAR/
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── yara-rules/
-│       └── rules.yar                  # YARA rules quét RAM dump
+│       └── rules.yar                  # 4 YARA rules quét RAM dump
 ├── suricata-rules/
-│   └── local.rules                    # Custom Suricata behavioral rules (SID 9000001+)
+│   └── local.rules                    # 8 Custom Suricata behavioral rules (SID 9000001-9000008)
 ├── m4_evidence/                       # Bằng chứng nghiệm thu Mốc 4 (đã ẩn IP WAN public)
+├── m5_evidence/                       # Bằng chứng định lượng Mốc 5 (eve/wazuh/custody/resources)
 └── docs/
     ├── sample_sysmon_alert.json       # Mẫu log Sysmon Event ID 1 trên Wazuh 4.14
     ├── smoke_test_m3.md               # Hướng dẫn deploy & Smoke Test Mốc 3 (Bootstrap)
     ├── milestone4_pfsense_suricata.md # Hướng dẫn triển khai Mốc 4 (pfSense + SPAN + Suricata)
     ├── milestone4_acceptance_report.md # Báo cáo nghiệm thu Mốc 4
+    ├── milestone5_ruleset_overview.md # Tổng quan bộ luật 3 tầng & Suricata Mốc 5
+    ├── milestone5_atomic_test_plan.md # Kế hoạch thực nghiệm Atomic Red Team & Benign Baseline
+    ├── milestone5_evaluation_report.md # Báo cáo nghiệm thu định lượng Mốc 5
+    ├── scripts/
+    │   └── eval_m5_metrics.py         # Script tính Detection, Lọc nhiễu, FPR & MTTR Mốc 5
     └── diagrams/
 ```
 
@@ -69,7 +75,10 @@ AutoDFIR-SOAR/
   - Phân tách pfSense đúng thiết kế (`1514`/`8000` thông; `22`/`443` bị chặn từ `WIN10-VICTIM`); `Ubuntu-Wazuh-SOC` bổ sung Swap `2.0 GiB` + `detect.profile: low`, `ufw` giữ `inactive`.
   - Suricata `--af-packet` nạp `53.703` rules (`0 failed`, `0 skipped`), kiểm thử khớp `12/12` cảnh báo giữa `eve.json` và Wazuh `alerts.json` (Rule `86601`, gồm `2008983`, `2024364`, `9000001`, `9000002`, `9000003`); chi tiết tại [docs/milestone4_acceptance_report.md](docs/milestone4_acceptance_report.md).
   - Bộ Snapshot Mốc 4: `pfSense_M4_VLAN_SPAN_Ready`, `Wazuh_M4_Suricata_Ready`, `Win10_M4_VLAN10_Ready`.
-- [ ] **Mốc 5:** Viết bộ Custom Suricata Rules & Cross-Correlation Rules (Suricata + Sysmon), kiểm thử bằng Atomic Red Team và lưu lượng nền hợp lệ.
+- [x] **Mốc 5:** Nghiệm thu bộ `8` custom Suricata rules (`SID 9000001–9000008`), `16` luật Wazuh 3 tầng (`100100–100301`, `<global_frequency />`) và `4` luật YARA qua 6 kịch bản tấn công + 10 vòng Benign Baseline:
+  - Detection Rate `6/6 = 100%`, lọc nhiễu `100219` giảm `24.4%` cảnh báo NIDS (`10/41`), NIDS FPR `0%`, False Containment `0%` (`Containment Precision = 2/2 = 100%`).
+  - Độ trễ Suricata -> Wazuh trung bình `625 ms`; `MTTD + Dispatch ~1.05 s`, `Time-to-Contain ~2.5 s`, `Alert -> Custody 23.83 s`, `2/2` gói `SHA-256 VERIFIED` & Telegram `sent` trên cấu hình `5 GB` Ubuntu + `4 GB` Win10 + `1.5 GB` pfSense; chi tiết tại [docs/milestone5_evaluation_report.md](docs/milestone5_evaluation_report.md).
+- [ ] **Mốc 6:** Hoàn thiện sơ đồ kiến trúc/Sequence Diagram (`docs/diagrams/`), báo cáo tổng kết Project 3, slide bảo vệ và kịch bản Demo End-to-End.
 
 ## 5. Tài liệu Hướng dẫn Triển khai
 
@@ -77,3 +86,6 @@ AutoDFIR-SOAR/
 - Triển khai & Smoke Test Mốc 3 (Bootstrap): [docs/smoke_test_m3.md](docs/smoke_test_m3.md)
 - Triển khai Mốc 4 (pfSense + SPAN + Suricata): [docs/milestone4_pfsense_suricata.md](docs/milestone4_pfsense_suricata.md)
 - Báo cáo nghiệm thu Mốc 4: [docs/milestone4_acceptance_report.md](docs/milestone4_acceptance_report.md)
+- Tổng quan bộ luật 3 tầng Mốc 5: [docs/milestone5_ruleset_overview.md](docs/milestone5_ruleset_overview.md)
+- Kế hoạch thực nghiệm Mốc 5: [docs/milestone5_atomic_test_plan.md](docs/milestone5_atomic_test_plan.md)
+- Báo cáo nghiệm thu định lượng Mốc 5: [docs/milestone5_evaluation_report.md](docs/milestone5_evaluation_report.md)

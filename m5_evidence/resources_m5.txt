@@ -1,0 +1,20 @@
+=== RESOURCES ===
+               total        used        free      shared  buff/cache   available
+Mem:           4.8Gi       3.0Gi       194Mi       1.2Mi       1.9Gi       1.8Gi
+Swap:          2.0Gi       256Ki       2.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        59G   27G   30G  47% /
+=== SERVICES ===
+active
+active
+active
+active
+active
+=== SURICATA MEM ===
+     Active: active (running) since Sun 2026-12-13 09:31:57 UTC; 56min ago
+      Tasks: 9 (limit: 5802)
+     Memory: 551.8M (peak: 552.0M)
+=== WINDOWS ===
+ATTACK_START=2026-12-13T09:39:35Z
+BENIGN_START=2026-12-13T10:15:45Z
+BENIGN_END=2026-12-13T10:28:54Z

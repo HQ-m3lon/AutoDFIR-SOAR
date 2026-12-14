@@ -1,0 +1,40 @@
+{
+  "case_id": "Case_WIN10-VICTIM_20261213_095329_2417fd",
+  "received_utc": "2026-12-13T09:53:29.020546+00:00",
+  "hostname": "WIN10-VICTIM",
+  "rule_id": "100100",
+  "target_pid": "5316",
+  "original_filename": "Case_WIN10-VICTIM_20261213_165302.zip",
+  "archive_size_bytes": 82629865,
+  "client_sha256": "b7800f9886bfd783672c0ac24ad93b2bb4bbea9dddb666021852b72c6f0b7471",
+  "server_sha256": "b7800f9886bfd783672c0ac24ad93b2bb4bbea9dddb666021852b72c6f0b7471",
+  "integrity_status": "VERIFIED",
+  "case_dir": "/var/dfir_evidence/Case_WIN10-VICTIM_20261213_095329_2417fd",
+  "zip_path": "/var/dfir_evidence/Case_WIN10-VICTIM_20261213_095329_2417fd/Case_WIN10-VICTIM_20261213_095329_2417fd.zip",
+  "extracted_file_count": 29,
+  "yara_note": "scanned",
+  "yara_results": [
+    {
+      "file": "alert.json",
+      "size_bytes": 8087,
+      "matched_rules": [],
+      "scan_status": "clean"
+    },
+    {
+      "file": "proc_5316.dmp",
+      "size_bytes": 232033620,
+      "matched_rules": [
+        "AutoDFIR_PowerShell_Obfuscation_Memory",
+        "AutoDFIR_Smoke_Test_Marker"
+      ],
+      "scan_status": "matched"
+    },
+    {
+      "file": "triage_summary.txt",
+      "size_bytes": 1197,
+      "matched_rules": [],
+      "scan_status": "clean"
+    }
+  ],
+  "telegram_status": "sent"
+}
