@@ -303,7 +303,7 @@ def build_report(evidence_dir: Path) -> str:
     suppressed_pct = (suppressed_100219 / s_stats["total_alerts"] * 100.0) if s_stats["total_alerts"] else 0.0
 
     lines: list[str] = [
-        "# Kết quả Đánh giá Định lượng Mốc 5 (AutoDFIR-SOAR)",
+        "# Kết quả Đánh giá Định lượng AutoDFIR-SOAR",
         "",
         f"- Thư mục bằng chứng: `{evidence_dir}`",
         f"- Suricata `eve_m5.jsonl`: `{s_stats['total_alerts']}` alerts (`custom={s_stats['custom_alerts']}`, `et_open={s_stats['et_alerts']}`, `tls_fp={s_stats['tls_fingerprint_alerts']}`, `bad_lines={eve_bad}`)",
@@ -424,12 +424,12 @@ def build_report(evidence_dir: Path) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compute M5 detection, correlation, and MTTR metrics.")
+    parser = argparse.ArgumentParser(description="Compute AutoDFIR-SOAR detection, correlation, and MTTR metrics.")
     parser.add_argument(
         "--evidence-dir",
         type=Path,
-        default=Path(r"d:\AutoDFIR-SOAR\m5_evidence"),
-        help="Directory containing eve_m5.jsonl, wazuh_m5.jsonl, triage_execution.log, and custody_*.json",
+        default=Path(r"d:\AutoDFIR-SOAR\evidence\evaluation"),
+        help="Directory containing eve_m5.jsonl, wazuh_m5.jsonl, and custody_*.json",
     )
     parser.add_argument(
         "--output",

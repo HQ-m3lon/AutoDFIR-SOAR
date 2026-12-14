@@ -104,7 +104,7 @@
   <text x="405" y="540" text-anchor="middle" class="z-title">Windows Host -- OOBM Management &amp; Staging Server</text>
   <text x="48" y="576" class="body">- OOBM Channel (192.168.56.1 &lt;-&gt; 192.168.56.10): SSH, SCP, Wazuh Dashboard (:443)</text>
   <text x="48" y="599" class="body">- VirtualBox NAT (10.0.2.2) from WIN10 via pfSense em0: HTTP (:8080) &amp; TLS (:4443) Staging</text>
-  <text x="48" y="622" class="body">- Repository D:\AutoDFIR-SOAR\, clean VM snapshots, and eval_m5_metrics.py analyzer</text>
+  <text x="48" y="622" class="body">- Repository D:\AutoDFIR-SOAR\, clean VM snapshots, and eval_metrics.py analyzer</text>
 
   <rect x="860" y="518" width="390" height="122" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="2"/>
   <path d="M 860 528 Q 860 518 870 518 L 1240 518 Q 1250 518 1250 528 L 1250 552 L 860 552 Z" fill="#0e7490"/>
