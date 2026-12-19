@@ -1,6 +1,6 @@
 # Tài liệu Tổng kết, Bảo vệ Project 3 & Kịch bản Live Demo
 
-Tài liệu này cung cấp bộ khung trình bày bảo vệ đồ án **Project 3 (Giai đoạn 1)** cho nền tảng **AutoDFIR-SOAR**, gồm bảng chỉ số định lượng tổng hợp, đề cương báo cáo 5 chương, dàn ý 12 slide bảo vệ + 5 câu hỏi phản biện và kịch bản Live Demo End-to-End.
+Tài liệu này cung cấp bộ khung trình bày bảo vệ đồ án **Project 3 (Giai đoạn 1)** cho nền tảng **AutoDFIR-SOAR**, gồm bảng chỉ số định lượng tổng hợp, đề cương báo cáo 5 chương, dàn ý 12 slide bảo vệ + 6 câu hỏi phản biện và kịch bản Live Demo End-to-End.
 
 ---
 
@@ -16,6 +16,8 @@ Tài liệu này cung cấp bộ khung trình bày bảo vệ đồ án **Projec
 | **Độ trễ Đường ống** | `Suricata -> Wazuh` (`31` mẫu) | Min **`21 ms`**, Avg **`625 ms`**, Max **`1.659 ms`** | [eval_metrics.py](scripts/eval_metrics.py) |
 | **MTTR Phản ứng** | `100100` (`PID 5316`) & `100300` (`PID 1364`) | `MTTD + Dispatch`: **`1.05 s`**; `Time-to-Contain`: **`~2.5 s`**; `Alert -> Custody + YARA + Telegram`: **`23.83 s`** (`24.86 s` / `22.80 s`) | [custody 095329](../evidence/evaluation/custody_Case_WIN10-VICTIM_20261213_095329_2417fd.json), [custody 101120](../evidence/evaluation/custody_Case_WIN10-VICTIM_20261213_101120_e6fef0.json) |
 | **Pháp chứng & Custody** | Toàn vẹn chứng cứ & YARA | **`2/2` (`100%`) `SHA-256 VERIFIED`**, trung bình `224.51 MiB` `.dmp` / `80.13 MiB` `.zip` (`29` files/case), Telegram `sent` | [evaluation_report.md](evaluation_report.md) |
+| **Đối chứng Tinh chỉnh & YARA** | GĐ 4: `rules.yar`, `100101`, `9000003 rev:2` | YARA **`0/4`** FP trên `clean_ps.dmp` (`231.7 MB`); `100101`: **`10/10 -> 0/10`** (`-100%` FP); `9000003 rev:2`: **`0`** FP ngoài / **`8/8`** TP nội bộ | [evidence/tuning_validation/](../evidence/tuning_validation/) |
+| **Kill Chain & Fallback** | GĐ 4: `100300` (no marker) & `< 200 ms` `100100` | `PID 8888` khớp **2/2** rule hành vi (không marker, `22.72 s`, `VERIFIED`); fallback `PROCESS_EXITED` **`2.00–2.30 s`** (`26` tệp, `VERIFIED`, `sent`) | [evidence/tuning_validation/](../evidence/tuning_validation/) |
 | **Tài nguyên Lab** | `Ubuntu 5 GB` + `Win10 4 GB` + `pfSense 1.5 GB` | RAM `3.0 GiB / 4.8 GiB`, Swap `256 KiB / 2.0 GiB`, Suricata peak `552.0 MiB`, `5/5` dịch vụ `active` | [resources_m5.txt](../evidence/evaluation/resources_m5.txt) |
 
 ---
@@ -45,24 +47,26 @@ Tài liệu này cung cấp bộ khung trình bày bảo vệ đồ án **Projec
 | 5 | **Kiến trúc Phát hiện 3 Tầng** | Chèn [02_detection_correlation_pipeline.svg](diagrams/02_detection_correlation_pipeline.svg); 8 Suricata SID + 16 Wazuh rules (`<global_frequency />`) |
 | 6 | **Luồng SOAR & Live DFIR Khép kín** | Chèn [03_soar_dfir_architecture.svg](diagrams/03_soar_dfir_architecture.svg) & [04_soar_dfir_sequence.svg](diagrams/04_soar_dfir_sequence.svg) |
 | 7 | **Ngăn xếp Công nghệ Triển khai** | Sysmon64, Wazuh 4.14, Suricata 8.0.8 (`detect.profile: low`), `procdump64`, FastAPI + YARA + Telegram |
-| 8 | **Thiết kế Thực nghiệm 3 Giai đoạn** | Smoke Test `100100`, kiểm thử VLAN/SPAN, 6 kịch bản tấn công (gồm Atomic Red Team) + 10 vòng Benign Baseline |
-| 9 | **Kết quả 1: Detection Rate & Lọc nhiễu** | `6/6 = 100%` phát hiện; `100219` giảm `24.4%` alert NIDS; `0%` NIDS FPR; `0%` cô lập nhầm trên `10` alert `100101` |
-| 10 | **Kết quả 2: MTTR, Custody & Tài nguyên** | `MTTD+Dispatch 1.05 s`, `Time-to-Contain ~2.5 s`, `Alert->Custody 23.83 s`, `2/2 SHA-256 VERIFIED`, Ubuntu `3.0/4.8 GiB` RAM |
-| 11 | **Khó khăn Kỹ thuật & Hạn chế** | `<global_frequency />` cho cross-agent, `TimeoutStartSec=300`, hướng thu hẹp `100101` / `9000003` và đồng bộ YARA |
+| 8 | **Thiết kế Thực nghiệm 4 Giai đoạn** | Smoke Test `100100`, VLAN/SPAN, 6 kịch bản tấn công (gồm Atomic Red Team) + 10 vòng Benign, tinh chỉnh GĐ 4 (`0%` YARA FP, Kill Chain, Fallback) |
+| 9 | **Kết quả 1: Detection Rate & Đối chứng Tinh chỉnh** | `6/6 = 100%` phát hiện; `100219` giảm `24.4%` alert NIDS; `100101` `10/10 -> 0/10` (`-100%` FP); `9000003 rev:2` `0` FP ngoài / `8/8` TP nội bộ |
+| 10 | **Kết quả 2: MTTR, YARA 0% FP & Fallback** | `Alert->Custody 23.83 s` (Kill Chain `22.72 s`), `0/4` YARA FP trên `clean_ps.dmp`, fallback `< 200 ms` `2.00–2.30 s` (`26` tệp `VERIFIED`), Ubuntu `3.0/4.8 GiB` RAM |
+| 11 | **Khó khăn Kỹ thuật & Ranh giới Kiến trúc** | `<global_frequency />` giới hạn lab 1 nạn nhân (cần OpenSearch Monitor / Shuffle `data.src_ip == agent.ip` cho đa máy trạm), `TimeoutStartSec=300`, C2 HTTPS `443` |
 | 12 | **Demo & Kế hoạch Giai đoạn 2 (ĐATN)** | Chạy Demo End-to-End và giới thiệu kiến trúc nâng cấp `WinPmem` + `Volatility 3` + Risk Scoring |
 
-### 3.2. Năm Câu hỏi Phản biện Dự kiến
+### 3.2. Sáu Câu hỏi Phản biện Dự kiến
 
 1. **Tại sao không ngắt hẳn card mạng (`Disable-NetAdapter`) khi cô lập mà phải dùng `netsh advfirewall` mở cổng `1514/1515/8000`?**
    - Ngắt card mạng làm đứt kết nối quản trị của Wazuh Agent và chặn đường truyền file memory dump (~`80 MiB` `.zip`) về DFIR Server. **Selective Containment** vừa khóa toàn bộ C2/lây lan (`ping 8.8.8.8` -> `General failure`), vừa giữ kênh hẹp duy nhất tới `192.168.99.10` để hoàn tất pháp chứng số.
-2. **Tại sao Project 3 dùng `procdump64.exe` theo `PID` thay vì dump toàn bộ RAM?**
-   - GĐ 1 tập trung chứng minh tính khả thi và độ trễ của vòng khép kín SOAR + Chain of Custody trong tài nguyên Lab (`~225 MiB` `.dmp`, upload trong `~24 giây`). Thu thập Full RAM (4–8 GB) kết hợp engine `Volatility 3` tự động là nội dung trọng tâm của GĐ 2 (ĐATN).
+2. **Tại sao Project 3 dùng `procdump64.exe` theo `PID` thay vì dump toàn bộ RAM, và nếu tiến trình thoát trước khi dump thì sao?**
+   - GĐ 1 tập trung chứng minh tính khả thi và độ trễ của vòng khép kín SOAR + Chain of Custody trong tài nguyên Lab (`~225 MiB` `.dmp`, upload trong `~24 giây`). Với tiến trình sống ngắn (`< 200 ms`), GĐ 4 đã kiểm chứng thực tế trên `PID 8364` và `PID 2328`: `dfir-triage.ps1` ghi rõ trạng thái `PROCESS_EXITED`, không làm gián đoạn pipeline và vẫn bàn giao đủ `26` tệp hiện vật (`SHA-256 VERIFIED`, Telegram `sent`) trong `2.00–2.30 s`. Thu thập Full RAM (`WinPmem`) kết hợp `Volatility 3` là nội dung trọng tâm của GĐ 2 (ĐATN).
 3. **Khó khăn kỹ thuật lớn nhất khi viết Cross-Correlation trên Wazuh là gì?**
    - Từ Wazuh 3.11+, `<if_matched_group>` mặc định chỉ gom sự kiện trong cùng một `agent.id`, trong khi Suricata đi vào `agent 000` còn Sysmon đi từ `agent 001`. Việc bổ sung `<global_frequency />` cho phép `wazuh-analysisd` tương quan chéo liên-Agent trong cửa sổ `60 giây`.
-4. **Trong Benign Baseline xuất hiện `10` cảnh báo `100101` với `curl.exe` — hệ thống xử lý thế nào để không cô lập nhầm?**
-   - `100101` dừng ở `level 7` (chỉ giám sát); chỉ khi hội tụ với cảnh báo mạng `autodfir_nids` trong `60s` qua `100300` (`level 12`) mới kích hoạt Active Response nên `False Containment = 0%`. Hướng tinh chỉnh tiếp theo là thu hẹp `100101` chỉ bắt `curl`/`iwr` khi tải đuôi thực thi hoặc nối tới IP trần, và giới hạn đích `SID 9000003` về `$HOME_NET`.
-5. **Tại sao `AutoDFIR_PowerShell_Obfuscation_Memory` vẫn khớp trên `proc_1364.dmp` dù không dùng `-EncodedCommand`?**
-   - Khi `powershell.exe` chạy, CLR tự nạp `System.Management.Automation.dll` chứa sẵn các chuỗi phản chiếu nội bộ (`Invoke-Expression`, `AmsiUtils`, `Reflection.Assembly`) đáp ứng ngưỡng `2 of them`. Ở GĐ 2 sẽ bổ sung điều kiện lọc ngữ cảnh để tăng độ đặc hiệu.
+4. **Trong Benign Baseline ban đầu xuất hiện `10` cảnh báo `100101` với `curl.exe` — hệ thống xử lý và tinh chỉnh ra sao?**
+   - Trước hết, `100101` dừng ở `level 7` (không gắn AR trực tiếp) nên `False Containment = 0%`. Sau đó ở GĐ 4, `Rule 100101` được thu hẹp chỉ khớp cờ staging hoặc tải IPv4 trần / phần mở rộng nguy hiểm sau `http(s)://`, và `SID 9000003 rev:2` giới hạn đích `$HOME_NET`. Kiểm chứng đối chứng giảm `100101` từ `10/10 -> 0/10` (`-100%` FP) và giữ `8/8` TP nội bộ trên `9000003`.
+5. **Làm thế nào chứng minh bộ luật YARA không bị khớp giả do chuỗi có sẵn trong `powershell.exe` / Windows DLL?**
+   - Đã kiểm chứng thực nghiệm trên file dump thật `clean_ps.dmp` (`231.7 MB`) qua 2 vòng tinh chỉnh: (1) gỡ chuỗi CLR mặc định (`Invoke-Expression`, `AmsiUtils`, `Reflection.Assembly`) và chuyển sang tổ hợp cú pháp payload thực; (2) gỡ chuỗi hệ thống gây khớp giả trên Windows 10 (`lsass.exe`, `MiniDumpWriteDump` và biến thể dính liền `comsvcs.dll,MiniDump`). Kết quả quét lại đạt **`0/4` khớp trên `clean_ps.dmp`**, đồng thời `proc_8888.dmp` (Kill Chain không marker) khớp đúng `AutoDFIR_PowerShell_Obfuscation_Memory` và `AutoDFIR_LOLBin_Staging_Memory`.
+6. **`<global_frequency />` trên `Rule 100300` có rủi ro gì khi mở rộng ra nhiều máy trạm doanh nghiệp và hướng khắc phục?**
+   - `<global_frequency />` an toàn trong lab 1 máy nạn nhân nhưng không kiểm tra trùng khớp IP nguồn; ở môi trường nhiều máy trạm, nó có thể ghép nhầm cảnh báo NIDS của Máy A với sự kiện Sysmon của Máy B trong cùng cửa sổ `60s`, gây cô lập nhầm thiết bị. Hướng khắc phục ở GĐ 2 là chuyển lớp tương quan ra **Wazuh Indexer Alerting (OpenSearch Monitor)** hoặc **Shuffle SOAR** để khớp tường minh theo `data.src_ip == agent.ip`.
 
 ---
 

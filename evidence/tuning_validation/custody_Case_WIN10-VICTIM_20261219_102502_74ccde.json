@@ -1,0 +1,31 @@
+{
+  "case_id": "Case_WIN10-VICTIM_20261219_102502_74ccde",
+  "received_utc": "2026-12-19T10:25:02.279794+00:00",
+  "hostname": "WIN10-VICTIM",
+  "rule_id": "100100",
+  "target_pid": "2328",
+  "original_filename": "Case_WIN10-VICTIM_20261219_172456.zip",
+  "archive_size_bytes": 364137,
+  "client_sha256": "1079f82de31ce6fa5b7d425adc46560d368165471f5450810955520ad4721562",
+  "server_sha256": "1079f82de31ce6fa5b7d425adc46560d368165471f5450810955520ad4721562",
+  "integrity_status": "VERIFIED",
+  "case_dir": "/var/dfir_evidence/Case_WIN10-VICTIM_20261219_102502_74ccde",
+  "zip_path": "/var/dfir_evidence/Case_WIN10-VICTIM_20261219_102502_74ccde/Case_WIN10-VICTIM_20261219_102502_74ccde.zip",
+  "extracted_file_count": 26,
+  "yara_note": "scanned",
+  "yara_results": [
+    {
+      "file": "alert.json",
+      "size_bytes": 7210,
+      "matched_rules": [],
+      "scan_status": "clean"
+    },
+    {
+      "file": "triage_summary.txt",
+      "size_bytes": 1002,
+      "matched_rules": [],
+      "scan_status": "clean"
+    }
+  ],
+  "telegram_status": "sent"
+}

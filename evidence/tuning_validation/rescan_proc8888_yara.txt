@@ -1,0 +1,1 @@
+PROC_8888_YARA_MATCHES: ['AutoDFIR_PowerShell_Obfuscation_Memory', 'AutoDFIR_LOLBin_Staging_Memory']

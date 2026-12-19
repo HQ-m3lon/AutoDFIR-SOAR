@@ -1,0 +1,41 @@
+{
+  "case_id": "Case_WIN10-VICTIM_20261219_102224_3f3ca0",
+  "received_utc": "2026-12-19T10:22:24.193033+00:00",
+  "hostname": "WIN10-VICTIM",
+  "rule_id": "100300",
+  "target_pid": "8888",
+  "original_filename": "Case_WIN10-VICTIM_20261219_172157.zip",
+  "archive_size_bytes": 86044851,
+  "client_sha256": "44a0160db67ac47db428acd3155b89cf45b6c5e459cd41111077ebdd089511a8",
+  "server_sha256": "44a0160db67ac47db428acd3155b89cf45b6c5e459cd41111077ebdd089511a8",
+  "integrity_status": "VERIFIED",
+  "case_dir": "/var/dfir_evidence/Case_WIN10-VICTIM_20261219_102224_3f3ca0",
+  "zip_path": "/var/dfir_evidence/Case_WIN10-VICTIM_20261219_102224_3f3ca0/Case_WIN10-VICTIM_20261219_102224_3f3ca0.zip",
+  "extracted_file_count": 29,
+  "yara_note": "scanned",
+  "yara_results": [
+    {
+      "file": "alert.json",
+      "size_bytes": 7541,
+      "matched_rules": [],
+      "scan_status": "clean"
+    },
+    {
+      "file": "proc_8888.dmp",
+      "size_bytes": 239351694,
+      "matched_rules": [
+        "AutoDFIR_PowerShell_Obfuscation_Memory",
+        "AutoDFIR_LOLBin_Staging_Memory",
+        "AutoDFIR_Credential_Discovery_Memory"
+      ],
+      "scan_status": "matched"
+    },
+    {
+      "file": "triage_summary.txt",
+      "size_bytes": 1084,
+      "matched_rules": [],
+      "scan_status": "clean"
+    }
+  ],
+  "telegram_status": "sent"
+}

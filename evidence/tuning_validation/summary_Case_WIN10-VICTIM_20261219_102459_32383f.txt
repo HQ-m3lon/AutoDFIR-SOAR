@@ -1,0 +1,19 @@
+﻿AutoDFIR Live Triage Summary
+===========================
+Case ID          : Case_WIN10-VICTIM_20261219_172453
+Timestamp (Local): 2026-12-19 17:24:54 +07:00
+Timestamp (UTC)  : 2026-12-19T10:24:54Z
+Hostname         : WIN10-VICTIM
+Agent Name       : WIN10-VICTIM
+SOC Server IP    : 192.168.99.10
+Rule ID          : 100100
+Rule Description : AutoDFIR: Suspicious PowerShell execution with obfuscation or download behavior on WIN10-VICTIM (PID: 8364)
+Target PID       : 8364
+Target Image     : C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe
+Target CmdLine   : \"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -EncodedCommand VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAFMAaABvAHIAdAAtAGwAaQB2AGUAZAAgAFAASQBEACAAJABQAEkARAAiAA==
+Containment      : ISOLATED_ALLOW_192.168.99.10
+ProcDump Status  : PROCESS_EXITED (PID 8364 already terminated before capture)
+Process Count    : 122
+TCP Conn Count   : 38
+Prefetch Copied  : 20
+Warnings         : None

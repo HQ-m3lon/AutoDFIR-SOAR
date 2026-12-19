@@ -1,42 +1,60 @@
 rule AutoDFIR_PowerShell_Obfuscation_Memory
 {
     meta:
-        description = "Detects PowerShell obfuscation, AMSI bypass, or download cradle indicators in memory dumps"
+        description = "Detects PowerShell reverse shell, download cradle, or AMSI bypass payload syntax in memory dumps"
         mitre_attack = "T1059.001"
         severity = "high"
 
     strings:
-        $s1 = "FromBase64String" nocase ascii wide
-        $s2 = "DownloadString" nocase ascii wide
-        $s3 = "Invoke-Expression" nocase ascii wide
-        $s4 = "Net.WebClient" nocase ascii wide
-        $s5 = "EncodedCommand" nocase ascii wide
-        $s6 = "AmsiUtils" nocase ascii wide
-        $s7 = "amsiInitFailed" nocase ascii wide
-        $s8 = "Reflection.Assembly" nocase ascii wide
+        $rs1 = "New-Object System.Net.Sockets.TCPClient(" nocase ascii wide
+        $rs2 = "New-Object Net.Sockets.TCPClient(" nocase ascii wide
+        $rs3 = ".GetStream()" nocase ascii wide
+        $rs4 = "iex $data" nocase ascii wide
+        $rs5 = "2>&1 | Out-String" nocase ascii wide
+
+        $dc1 = "New-Object Net.WebClient" nocase ascii wide
+        $dc2 = "New-Object System.Net.WebClient" nocase ascii wide
+        $dc3 = ".DownloadString(" nocase ascii wide
+        $dc4 = ".DownloadData(" nocase ascii wide
+        $dc5 = "IEX (" nocase ascii wide
+        $dc6 = "IEX(" nocase ascii wide
+
+        $ab1 = "amsiInitFailed" nocase ascii wide
+        $ab2 = "NonPublic,Static" nocase ascii wide
 
     condition:
-        2 of them
+        (($rs1 or $rs2) and ($rs3 or $rs4 or $rs5)) or
+        (($dc1 or $dc2) and ($dc3 or $dc4)) or
+        (($dc3 or $dc4) and ($dc5 or $dc6)) or
+        ($ab1 and $ab2)
 }
 
 rule AutoDFIR_LOLBin_Staging_Memory
 {
     meta:
-        description = "Detects LOLBin staging, HTTP download, or persistence strings in process memory dumps"
+        description = "Detects LOLBin staging paired with persistence or download command syntax in memory dumps"
         mitre_attack = "T1105"
         severity = "high"
 
     strings:
-        $s1 = "Invoke-WebRequest" nocase ascii wide
-        $s2 = "Start-BitsTransfer" nocase ascii wide
-        $s3 = "-urlcache" nocase ascii wide
-        $s4 = "bitsadmin" nocase ascii wide
-        $s5 = "CurrentVersion\\Run" nocase ascii wide
-        $s6 = "schtasks /create" nocase ascii wide
-        $s7 = "DownloadFile" nocase ascii wide
+        $l1 = "certutil" nocase ascii wide
+        $l2 = "-urlcache" nocase ascii wide
+        $l3 = "bitsadmin" nocase ascii wide
+        $l4 = "/transfer" nocase ascii wide
+        $l5 = "Invoke-WebRequest -Uri" nocase ascii wide
+        $l6 = "Start-BitsTransfer -Source" nocase ascii wide
+        $l7 = ".DownloadFile(" nocase ascii wide
+        $l8 = "REG ADD" nocase ascii wide
+        $l9 = "CurrentVersion\\Run" nocase ascii wide
+        $l10 = "schtasks /create" nocase ascii wide
 
     condition:
-        2 of them
+        ($l1 and $l2) or
+        ($l3 and $l4) or
+        ($l8 and $l9) or
+        ($l5 and ($l7 or $l9 or $l10)) or
+        ($l6 and ($l9 or $l10)) or
+        ($l7 and ($l9 or $l10))
 }
 
 rule AutoDFIR_Credential_Discovery_Memory
@@ -47,16 +65,17 @@ rule AutoDFIR_Credential_Discovery_Memory
         severity = "critical"
 
     strings:
-        $s1 = "sekurlsa" nocase ascii wide
-        $s2 = "lsass.exe" nocase ascii wide
-        $s3 = "MiniDumpWriteDump" nocase ascii wide
-        $s4 = "comsvcs.dll" nocase ascii wide
-        $s5 = "reg save hklm\\sam" nocase ascii wide
-        $s6 = "Invoke-Mimikatz" nocase ascii wide
-        $s7 = "ntds.dit" nocase ascii wide
+        $m1 = "sekurlsa::" nocase ascii wide
+        $m2 = "Invoke-Mimikatz" nocase ascii wide
+        $m3 = "comsvcs.dll, MiniDump" nocase ascii wide
+        $m4 = "reg save hklm\\sam" nocase ascii wide
+        $m5 = "reg save hklm\\system" nocase ascii wide
+        $n1 = "ntds.dit" nocase ascii wide
+        $n2 = "vssadmin" nocase ascii wide
+        $n3 = "esentutl" nocase ascii wide
 
     condition:
-        2 of them
+        any of ($m*) or ($n1 and ($n2 or $n3))
 }
 
 rule AutoDFIR_Smoke_Test_Marker

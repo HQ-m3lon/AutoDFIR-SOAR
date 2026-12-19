@@ -1,6 +1,6 @@
 # Báo cáo Đánh giá Thực nghiệm Toàn diện (AutoDFIR-SOAR)
 
-Tài liệu này tổng hợp toàn bộ kết quả kiểm chứng thực tế của nền tảng **AutoDFIR-SOAR** trên hạ tầng Lab 3 máy ảo (`pfSense CE 2.7.2`, `Ubuntu-Wazuh-SOC`, `WIN10-VICTIM`), bao gồm bằng chứng phân tách mạng VLAN/SPAN ([evidence/network_span/](../evidence/network_span/)) và bộ dữ liệu đánh giá định lượng 3 tầng ([evidence/evaluation/](../evidence/evaluation/)).
+Tài liệu này tổng hợp toàn bộ kết quả kiểm chứng thực tế của nền tảng **AutoDFIR-SOAR** trên hạ tầng Lab 3 máy ảo (`pfSense CE 2.7.2`, `Ubuntu-Wazuh-SOC`, `WIN10-VICTIM`), bao gồm bằng chứng phân tách mạng VLAN/SPAN ([evidence/network_span/](../evidence/network_span/)), bộ dữ liệu đánh giá định lượng 3 tầng ([evidence/evaluation/](../evidence/evaluation/)) và kết quả kiểm chứng tinh chỉnh ruleset, Kill Chain 3 bước cùng cơ chế fallback tiến trình sống ngắn ([evidence/tuning_validation/](../evidence/tuning_validation/)).
 
 ---
 
@@ -11,6 +11,7 @@ Tài liệu này tổng hợp toàn bộ kết quả kiểm chứng thực tế 
 | **GĐ 1: Smoke Test Active Response** | Luồng SOAR -> `procdump64` -> YARA -> Telegram (`Rule 100100`, `PID 9432`) | Đạt **5/5** tiêu chí: cô lập chọn lọc giữ cổng `8000`, `proc_9432.dmp` trong gói `.zip` (~`81.5 MB`), `SHA-256 VERIFIED`, YARA khớp `AutoDFIR_Smoke_Test_Marker`, Telegram `"ok": true` | [smoke_test / test_methodology](test_methodology.md) |
 | **GĐ 2: Phân tách VLAN, SPAN & NIDS -> SIEM** | `pfSense` ACL + `SPAN_LINK` + `Suricata 8.0.8` + `Wazuh 4.14` | Đạt **6/6** tiêu chí: ACL (`1514`/`8000` `True`; `22`/`443` `False`), nạp `53.703` rules (`0 failed`), khớp **12/12** cảnh báo `eve.json` -> `alerts.json` | [evidence/network_span/](../evidence/network_span/) |
 | **GĐ 3: Đánh giá Định lượng Đa tầng** | `49 phút 19s` liên tục (`6` kịch bản tấn công + `10` vòng Benign) | Detection Rate **`6/6 = 100%`**, giảm **`24.4%`** nhiễu NIDS (`100219`), NIDS FPR **`0%`**, False Containment **`0%`**, Containment Precision **`2/2 = 100%`**, `Alert -> Custody` TB **`23.83 s`**, `2/2 SHA-256 VERIFIED` | [evidence/evaluation/](../evidence/evaluation/) |
+| **GĐ 4: Tinh chỉnh Ruleset, YARA 0% FP, Kill Chain & Fallback** | `clean_ps.dmp` + Kill Chain 3 bước + `< 200 ms` fallback + đối chứng `100101`/`9000003` | YARA **`0/4`** FP trên RAM sạch, Kill Chain `100300` khớp **2/2** rule hành vi (không marker), fallback `PROCESS_EXITED` **`2.00–2.30 s`**, `100101` **`10/10 -> 0/10`** (`-100%` FP), `9000003 rev:2` **`0`** FP ngoài / **`8/8`** TP nội bộ | [evidence/tuning_validation/](../evidence/tuning_validation/) |
 
 ---
 
@@ -119,9 +120,34 @@ Toàn bộ phiên thu thập kéo dài `49 phút 19 giây` (`2026-12-13T09:39:35
 
 ---
 
-## 7. Vấn đề Kỹ thuật Đã Khắc phục & Đánh giá Hạn chế
+## 7. Kết quả Kiểm chứng Tinh chỉnh Ruleset, Kill Chain & Fallback (`evidence/tuning_validation/`)
 
-### 7.1. Các Vấn đề Kỹ thuật Đã Xử lý
+Phiên kiểm chứng GĐ 4 (`TUNE_START = 2026-12-19T10:21:30Z`, `D_START = 2026-12-19T10:25:52Z`) ghi nhận `24` cảnh báo Suricata (`eve_tune.jsonl`) và `49` cảnh báo Wazuh (`wazuh_tune.jsonl`). Trong phiên này, bộ lọc `100219` tiếp tục triệt tiêu **`5/5`** cảnh báo ET INFO trùng/nền (`2`x `2033355`, `2`x `2071744`, `1`x `2047866`, `0` rò rỉ vào `alerts.json`).
+
+### 7.1. Bảng Đối chứng Trước vs. Sau Tinh chỉnh Ruleset
+
+| Thành phần Luật | Trước Tinh chỉnh (GĐ 3) | Thay đổi Kỹ thuật Chính | Sau Tinh chỉnh (GĐ 4) | Mức Cải thiện / Bằng chứng |
+| :--- | :--- | :--- | :--- | :--- |
+| **`AutoDFIR_PowerShell_Obfuscation_Memory`** & **`AutoDFIR_LOLBin_Staging_Memory`** (`rules.yar`) | Khớp giả trên tiến trình PowerShell do chuỗi nội tại của `System.Management.Automation.dll`; chưa đồng bộ bản LOLBin trên VM | Loại bỏ chuỗi CLR đơn lẻ (`Invoke-Expression`, `AmsiUtils`, `Reflection.Assembly`, `FromBase64String`, `EncodedCommand`); chuyển sang tổ hợp cú pháp payload thực (reverse shell, download cradle, AMSI bypass, staging + persistence) | **`0`** khớp giả trên `clean_ps.dmp` (`231,733,084 B`); khớp đúng **2/2** rule trên `proc_8888.dmp` (không cần Smoke Marker) | [clean_ps_yara.txt](../evidence/tuning_validation/clean_ps_yara.txt), [rescan_proc8888_yara.txt](../evidence/tuning_validation/rescan_proc8888_yara.txt) |
+| **`AutoDFIR_Credential_Discovery_Memory`** (`rules.yar`) | Khớp giả trên `clean_ps.dmp` qua `$s2` (`lsass.exe`) + `$s3` (`MiniDumpWriteDump`) ở vòng 1 và qua `$m4` (`comsvcs.dll,MiniDump`) ở vòng 2 | Gỡ chuỗi DLL hệ thống `lsass.exe`, `MiniDumpWriteDump` và biến thể dính liền `comsvcs.dll,MiniDump`; chỉ giữ chỉ báo hành vi/công cụ (`sekurlsa::`, `Invoke-Mimikatz`, `comsvcs.dll, MiniDump`, `reg save hklm\sam|system`, `ntds.dit` + `vssadmin|esentutl`) | **`0/4`** YARA rule khớp trên `clean_ps.dmp` (`CLEAN_PS_YARA_MATCHES: []`) | Đạt **`0%` YARA FP** trên RAM `powershell.exe` sạch |
+| **`Rule 100101`** ([local_rules.xml](../wazuh-configs/rules/local_rules.xml)) | **`10/10`** cảnh báo `level 7` với lệnh `curl.exe -s -o NUL http://example.com` trong Benign Baseline | Thu hẹp PCRE2 chỉ khớp cờ staging (`Start-BitsTransfer`, `-urlcache`, `/transfer`, `mshta http`) hoặc tải URL IPv4 trần / đuôi nguy hiểm (`.ps1/.exe/.dll/.bat/.vbs/.hta/.scr`) nằm sau `http(s)://` | **`0/10`** cảnh báo `100101` trên `10` lượt `curl.exe` hợp lệ | Giảm **`100%` FP** tầng Host cho `curl.exe` |
+| **`SID 9000003`** ([local.rules](../suricata-rules/local.rules)) | Đích `any any` (`rev:1`) gây `1` cảnh báo giả khi tải HTTPS song song từ GitHub (`57.155.142.104:443`) | Thu hẹp đích về `$HOME_NET any` (`rev:2`) để chỉ giám sát quét cổng TCP SYN nội bộ | **`0`** cảnh báo trên `25` kết nối `example.com:443`; **`8/8`** cảnh báo trên `25` kết nối nội bộ `192.168.99.10:3301..3325` | Loại bỏ FP ngoài, giữ **`100%` TP** nội bộ (`100203`, `8/8` khớp Suricata -> Wazuh) |
+
+### 7.2. Kiểm chứng Kill Chain 3 Bước (Không Dùng Marker) & Cơ chế Fallback Tiến trình Sống Ngắn
+
+| Phiên DFIR | Rule / PID | Kịch bản | MTTD + Dispatch (`Win10`) | `netsh` Allow (`Win10`) | Alert -> Custody (`Ubuntu`) | Hiện vật / Kích thước ZIP | SHA-256 & Telegram | Trạng thái `procdump64` / YARA |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **`Case_..._102224_3f3ca0`** ([custody](../evidence/tuning_validation/custody_Case_WIN10-VICTIM_20261219_102224_3f3ca0.json), [summary](../evidence/tuning_validation/summary_Case_WIN10-VICTIM_20261219_102224_3f3ca0.txt)) | `100300` (`lvl 12`) / `PID 8888` | **Bài B:** Kill Chain 3 bước (`T1105` `100201`/`100202`/`100204` -> `T1547.001` `reg.exe` `PID 8944` `92041`/`92302` -> `T1046` `9000003 rev:2` / `100203`), không có Smoke Marker | **`1.05 s`** | **`2.01 s`** | **`22.72 s`** | `29` tệp (`123` proc, `85` TCP, `20` pf) / `proc_8888.dmp` `239,351,694 B` (`228.26 MiB`) / ZIP `86,044,851 B` (`82.06 MiB`) | `VERIFIED` / `sent` (`44a0160d...9511a8`) | `SUCCESS`; quét lại sau khi bỏ `$m4` khớp đúng **`AutoDFIR_PowerShell_Obfuscation_Memory`**, **`AutoDFIR_LOLBin_Staging_Memory`** (`0` marker, `0` cred FP) |
+| **`Case_..._102459_32383f`** ([custody](../evidence/tuning_validation/custody_Case_WIN10-VICTIM_20261219_102459_32383f.json), [summary](../evidence/tuning_validation/summary_Case_WIN10-VICTIM_20261219_102459_32383f.txt)) | `100100` (`lvl 12`) / `PID 8364` | **Bài C (lượt 1):** PowerShell `-EncodedCommand` sống ngắn `< 200 ms` | — *(lượt 1)* | — *(lượt 1)* | **`2.00 s`** | `26` tệp (`122` proc, `38` TCP, `20` pf) / ZIP `364,225 B` (`355.69 KiB`) | `VERIFIED` / `sent` | **`PROCESS_EXITED`** (`PID 8364 already terminated before capture`), `Warnings : None` |
+| **`Case_..._102502_74ccde`** ([custody](../evidence/tuning_validation/custody_Case_WIN10-VICTIM_20261219_102502_74ccde.json), [summary](../evidence/tuning_validation/summary_Case_WIN10-VICTIM_20261219_102502_74ccde.txt)) | `100100` (`lvl 12`) / `PID 2328` | **Bài C (lượt 2):** PowerShell `-EncodedCommand` sống ngắn `< 200 ms` | **`1.32 s`** | **`2.08 s`** | **`2.30 s`** | `26` tệp (`122` proc, `37` TCP, `20` pf) / ZIP `364,137 B` (`355.60 KiB`) | `VERIFIED` / `sent` | **`PROCESS_EXITED`** (`PID 2328 already terminated before capture`), `Warnings : None` |
+
+*(Ghi chú minh bạch thực nghiệm: ở thời điểm thu giữ ban đầu của `Case_..._102224_3f3ca0`, tệp `custody_metadata.json` còn ghi nhận khớp giả `AutoDFIR_Credential_Discovery_Memory` do biến thể không dấu cách `$m4 = "comsvcs.dll,MiniDump"` tình cờ xuất hiện trong bộ nhớ `powershell.exe` Windows 10. Sau khi loại bỏ `$m4` trên server, kết quả quét lại trực tiếp trên cả `clean_ps.dmp` ([clean_ps_yara.txt](../evidence/tuning_validation/clean_ps_yara.txt)) và `proc_8888.dmp` ([rescan_proc8888_yara.txt](../evidence/tuning_validation/rescan_proc8888_yara.txt)) đạt chính xác `[]` và `['AutoDFIR_PowerShell_Obfuscation_Memory', 'AutoDFIR_LOLBin_Staging_Memory']`.)*
+
+---
+
+## 8. Vấn đề Kỹ thuật Đã Khắc phục & Đánh giá Hạn chế
+
+### 8.1. Các Vấn đề Kỹ thuật Đã Xử lý
 
 | STT | Hiện tượng | Nguyên nhân Gốc | Phương án Khắc phục |
 | :---: | :--- | :--- | :--- |
@@ -132,9 +158,10 @@ Toàn bộ phiên thu thập kéo dài `49 phút 19 giây` (`2026-12-13T09:39:35
 | 5 | `100300` không nổ khi `100201` và `100103` xảy ra cách nhau `1s` | Từ Wazuh 3.11+, `if_matched_group` mặc định chỉ khớp trong cùng `agent.id` (`000` vs `001`) | Bổ sung `<global_frequency />` vào `100300` và `100301` |
 | 6 | Lỗi parse `jq` ở dòng dở dang trong `alerts.json` / `eve.json` | Bản ghi log đang ghi dở từ các lượt kiểm thử cũ | Lọc bằng `jq -R -c 'fromjson? \| select(type=="object")'` |
 
-### 7.2. Bốn Hạn chế Hiện tại & Hướng Tinh chỉnh Cho Giai đoạn 2
+### 8.2. Hạn chế Kiến trúc Còn lại & Hướng Mở rộng Cho Giai đoạn 2
 
-1. **Đồng bộ YARA & chuỗi CLR trong PowerShell dump:** Kết quả YARA trên Case 2 cho thấy phiên bản `rules.yar` nạp thực tế trên VM ở thời điểm test chưa kích hoạt `AutoDFIR_LOLBin_Staging_Memory`, đồng thời `AutoDFIR_PowerShell_Obfuscation_Memory` vẫn khớp `proc_1364.dmp` do `System.Management.Automation.dll` nạp sẵn các chuỗi phản chiếu nội bộ (`Invoke-Expression`, `AmsiUtils`, `Reflection.Assembly`) trong mọi tiến trình PowerShell. Cần kiểm tra đồng bộ file `.yar` trên server và bổ sung điều kiện ngữ cảnh chặt hơn ở Giai đoạn 2.
-2. **Thu hẹp Rule `100101` ([local_rules.xml](../wazuh-configs/rules/local_rules.xml)):** Bắt mọi lệnh `curl.exe http://...` gây `10` cảnh báo `level 7` trong Benign Baseline; nên giới hạn chỉ bắt khi tải phần mở rộng thực thi/kịch bản hoặc kết nối trực tiếp IPv4 trần.
-3. **Thu hẹp `SID 9000003` ([local.rules](../suricata-rules/local.rules)):** Đích `any any` khiến luật kích hoạt `1` lần khi `Install-AtomicRedTeam` tải nhiều kết nối HTTPS song song tới GitHub (`57.155.142.104:443`); nên thu hẹp đích về `$HOME_NET any` hoặc loại trừ cổng `80,443`.
-4. **Dữ liệu chi tiết bổ sung:** Trường `tls.ja3`/`tls.ja4` của `SID 9000008` nằm trong bản ghi `event_type: "tls"` (`flow_id: 1741057216250921`) nên không đi theo file trích xuất chỉ lọc `event_type: "alert"`; ngoài ra bộ dữ liệu trên host không lưu kèm `triage_execution.log` gốc từ Windows nên MTTR nội bộ trên endpoint được xác minh qua cặp sự kiện Sysmon `92052`/`92043` thay vì tách riêng từng giây cho `ProcDump`, `Compress-Archive` và `HTTP Upload`.
+*(Ba hạn chế cũ ở GĐ 3 gồm khớp giả YARA trên PowerShell CLR/DLL, `Rule 100101` bắt nhầm `curl.exe http://example.com` và `SID 9000003` bắt nhầm quét HTTPS ra ngoài đã được xử lý triệt để và kiểm chứng tại Mục 7.)*
+
+1. **Ranh giới mở rộng đa máy trạm của `<global_frequency />`:** Trong môi trường lab 1 máy nạn nhân, `<global_frequency />` trên `Rule 100300` và `100301` hoạt động chính xác để liên kết Suricata (`agent.id = 000`) với Sysmon (`agent.id = 001`). Tuy nhiên, nếu triển khai ở quy mô doanh nghiệp có nhiều máy trạm, thẻ này không ràng buộc địa chỉ IP nguồn nên có nguy cơ ghép nhầm cảnh báo NIDS của **Máy A** với sự kiện Sysmon của **Máy B** trong cùng cửa sổ `60 giây`, dẫn đến cô lập nhầm thiết bị. Hướng khắc phục ở Giai đoạn 2 là chuyển lớp tương quan ra khỏi rule cục bộ sang **Wazuh Indexer Alerting (OpenSearch Monitor)** hoặc **Shuffle SOAR** để khớp tường minh theo `data.src_ip == agent.ip`.
+2. **Kịch bản né tránh (Evasion) & C2 ẩn HTTPS cổng `443` tiêu chuẩn:** Bộ kiểm thử hiện chưa đánh giá hành vi quét chậm dưới ngưỡng `20 gói / 10s` (`SID 9000003`) hoặc kênh C2 ẩn hoàn toàn trong HTTPS cổng `443` chuẩn với tên miền hợp pháp. Giai đoạn 2 sẽ bổ sung phân tích chu kỳ beacon và dấu vân tay TLS (`JA3`/`JA4`).
+3. **Full RAM Acquisition (`WinPmem` + `Volatility 3`) & Telemetry bổ trợ:** `procdump64.exe` không thể dump tiến trình sống cực ngắn đã thoát trước lúc AR chạy (đã được xử lý an toàn qua cơ chế fallback `PROCESS_EXITED` và bảo toàn `26` tệp hiện vật còn lại); Giai đoạn 2 sẽ mở rộng lên thu thập Full RAM (`WinPmem` + `Volatility 3`). Ngoài ra, trường `tls.ja3`/`tls.ja4` của `SID 9000008` nằm ở bản ghi `event_type: "tls"` nên không đi kèm file trích xuất chỉ lọc `event_type: "alert"`, và `triage_execution.log` nội bộ trên Windows chưa được lưu chung vào thư mục bằng chứng host.
