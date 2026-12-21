@@ -74,7 +74,8 @@ AutoDFIR-SOAR/
     ├── evaluation_report.md                    # Báo cáo đánh giá thực nghiệm toàn diện
     ├── demo_and_defense_guide.md               # Bảng tổng hợp Project 3, đề cương, slide, Q&A & Live Demo
     ├── scripts/
-    │   └── eval_metrics.py                     # Script tự động tính Detection, Lọc nhiễu, FPR & MTTR
+    │   ├── eval_metrics.py                     # Script tự động tính Detection, Lọc nhiễu, FPR & MTTR
+    │   └── demo_c2_sim.py                      # Mô phỏng Attacker Staging & C2 Beacon cho Live Demo
     └── diagrams/
         ├── README.md                           # Tổng hợp 4 sơ đồ SVG & Mermaid render trực tiếp
         ├── 01_network_vlan_topology.svg

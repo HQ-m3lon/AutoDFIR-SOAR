@@ -27,5 +27,6 @@ wazuh-passwords.txt
 .DS_Store
 Thumbs.db
 
-# Exported Office Documents
+# Exported Office Documents & Local LaTeX Report
 *.docx
+report/
